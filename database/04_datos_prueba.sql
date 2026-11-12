@@ -42,7 +42,7 @@ INSERT INTO receptor (
     direccion,
     ubicacion
 )
-SELECT usuario.id,
+SELECT usuarios_creados.id,
        receptores_generados.organizacion,
        receptores_generados.tipo,
        receptores_generados.capacidad,
