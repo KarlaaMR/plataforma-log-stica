@@ -1,0 +1,96 @@
+@baseUrl = http://localhost:80/api
+@tokenDonador = {{iniciarSesionDonador.response.body.$.datos.token}}
+@tokenReceptor = {{iniciarSesionReceptor.response.body.$.datos.token}}
+
+### Registrar un donador. El campo nombre también se guarda como razón social.
+# @name registroDonador
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "rol": "donador",
+  "nombre": "Abarrotes de prueba Fase 2",
+  "correo": "donador.fase2@prueba.local",
+  "contrasena": "Donador123",
+  "tipo": "supermercado",
+  "telefono": "9935550101",
+  "direccion": "Centro, Villahermosa, Tabasco",
+  "latitud": 17.9895,
+  "longitud": -92.9475
+}
+
+### Registrar un receptor. El campo nombre también se guarda como nombre de organización.
+# @name registroReceptor
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "rol": "receptor",
+  "nombre": "Comedor de prueba Fase 2",
+  "correo": "receptor.fase2@prueba.local",
+  "contrasena": "Receptor123",
+  "tipo": "comedor",
+  "telefono": "9935550102",
+  "direccion": "Atasta, Villahermosa, Tabasco",
+  "latitud": 17.9855,
+  "longitud": -92.941,
+  "capacidad": 250
+}
+
+### Iniciar sesión como donador
+# @name iniciarSesionDonador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "donador.fase2@prueba.local",
+  "contrasena": "Donador123"
+}
+
+### Iniciar sesión como receptor
+# @name iniciarSesionReceptor
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "receptor.fase2@prueba.local",
+  "contrasena": "Receptor123"
+}
+
+### Consultar perfil del donador
+GET {{baseUrl}}/perfil
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar perfil del receptor
+GET {{baseUrl}}/perfil
+Authorization: Bearer {{tokenReceptor}}
+
+### Guardar token de notificaciones del donador
+PUT {{baseUrl}}/perfil/token-notificacion
+Authorization: Bearer {{tokenDonador}}
+Content-Type: application/json
+
+{
+  "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+}
+
+### Guardar token de notificaciones del receptor
+PUT {{baseUrl}}/perfil/token-notificacion
+Authorization: Bearer {{tokenReceptor}}
+Content-Type: application/json
+
+{
+  "token": "ExponentPushToken[yyyyyyyyyyyyyyyyyyyyyy]"
+}
+
+### Consultar categorías
+GET {{baseUrl}}/categorias
+
+### Consultar todos los productos
+GET {{baseUrl}}/productos
+
+### Buscar productos por nombre
+GET {{baseUrl}}/productos?buscar=Leche
+
+### Consultar estado del backend
+GET {{baseUrl}}/healthz
