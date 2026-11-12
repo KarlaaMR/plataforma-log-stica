@@ -2,14 +2,19 @@ import type { RequestHandler } from "express";
 import type { ZodType } from "zod";
 import { ErrorAplicacion } from "../utils/errores.js";
 
-type FuenteSolicitud = "body" | "query";
+type FuenteSolicitud = "body" | "query" | "params";
 
 export function validarSolicitud<T>(
   esquema: ZodType<T>,
   fuente: FuenteSolicitud = "body",
 ): RequestHandler {
   return (solicitud, respuesta, siguiente) => {
-    const entrada = fuente === "body" ? solicitud.body : solicitud.query;
+    const entrada =
+      fuente === "body"
+        ? solicitud.body
+        : fuente === "query"
+          ? solicitud.query
+          : solicitud.params;
     const resultado = esquema.safeParse(entrada);
 
     if (!resultado.success) {

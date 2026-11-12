@@ -4,6 +4,7 @@ import {
   probarConexion,
 } from "./config/baseDatos.js";
 import aplicacion from "./app.js";
+import { cerrarCronDiario, iniciarCronDiario } from "./servicios/cron.js";
 import {
   registrarError,
   registrarInfo,
@@ -12,6 +13,7 @@ import {
 async function iniciarServidor(): Promise<void> {
   await probarConexion();
   registrarInfo("Conexión a PostgreSQL establecida.");
+  iniciarCronDiario();
 
   const servidor = aplicacion.listen(configuracion.puerto, () => {
     registrarInfo(`API disponible en el puerto ${configuracion.puerto}.`);
@@ -20,14 +22,20 @@ async function iniciarServidor(): Promise<void> {
   servidor.on("error", (error) => {
     registrarError("No se pudo iniciar el servidor HTTP.", error);
     process.exitCode = 1;
+    void cerrarCronDiario()
+      .then(cerrarConexiones)
+      .catch((errorAlCerrar: unknown) => {
+        registrarError("No se pudieron cerrar los servicios tras el fallo.", errorAlCerrar);
+      });
   });
 
   const detenerServidor = (): void => {
     servidor.close(() => {
-      void cerrarConexiones()
+      void cerrarCronDiario()
+        .then(cerrarConexiones)
         .then(() => registrarInfo("Conexiones cerradas correctamente."))
         .catch((error: unknown) => {
-          registrarError("No se pudieron cerrar las conexiones.", error);
+          registrarError("No se pudieron cerrar los servicios.", error);
           process.exitCode = 1;
         });
     });
