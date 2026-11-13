@@ -4,30 +4,56 @@ import { useColors } from '@/hooks/useColors';
 import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Tabs } from 'expo-router';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { SymbolView } from 'expo-symbols';
+import { Redirect, Tabs, type Href } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ContenedorPantalla } from '@/components/ContenedorPantalla';
+import { IndicadorCarga } from '@/components/Indicadores';
+import { useSesion } from '@/context/SessionContext';
 
-// IMPORTANT: iOS 26 uses NativeTabs for native tabs with liquid glass support.
-// NativeTabs intentionally does NOT use custom design tokens — liquid glass
-// is a system-level appearance provided by iOS and cannot be overridden.
-// Custom brand colors are applied only on the ClassicTabLayout path (older iOS / Android / web).
-function NativeTabLayout() {
+const PESTANAS = {
+  donador: [
+    { ruta: 'index', titulo: 'Inicio', icono: 'home', simbolo: 'house', simboloSeleccionado: 'house.fill', iconoMaterial: 'home' },
+    { ruta: 'seccion2', titulo: 'Inventario', icono: 'archive', simbolo: 'shippingbox', simboloSeleccionado: 'shippingbox.fill', iconoMaterial: 'inventory_2' },
+    { ruta: 'seccion3', titulo: 'Publicar', icono: 'plus-circle', simbolo: 'plus.app', simboloSeleccionado: 'plus.app.fill', iconoMaterial: 'add_box' },
+    { ruta: 'donaciones', titulo: 'Donaciones', icono: 'heart', simbolo: 'heart', simboloSeleccionado: 'heart.fill', iconoMaterial: 'volunteer_activism' },
+    { ruta: 'perfil', titulo: 'Perfil', icono: 'user', simbolo: 'person.crop.circle', simboloSeleccionado: 'person.crop.circle.fill', iconoMaterial: 'person' },
+  ],
+  receptor: [
+    { ruta: 'index', titulo: 'Inicio', icono: 'home', simbolo: 'house', simboloSeleccionado: 'house.fill', iconoMaterial: 'home' },
+    { ruta: 'seccion2', titulo: 'Cerca de mí', icono: 'map-pin', simbolo: 'location', simboloSeleccionado: 'location.fill', iconoMaterial: 'near_me' },
+    { ruta: 'seccion3', titulo: 'Necesidades', icono: 'clipboard', simbolo: 'list.bullet.rectangle', simboloSeleccionado: 'list.bullet.rectangle.fill', iconoMaterial: 'assignment' },
+    { ruta: 'donaciones', titulo: 'Donaciones', icono: 'heart', simbolo: 'heart', simboloSeleccionado: 'heart.fill', iconoMaterial: 'volunteer_activism' },
+    { ruta: 'perfil', titulo: 'Perfil', icono: 'user', simbolo: 'person.crop.circle', simboloSeleccionado: 'person.crop.circle.fill', iconoMaterial: 'person' },
+  ],
+} as const;
+
+type Pestana =
+  (typeof PESTANAS)[keyof typeof PESTANAS][number];
+
+function NativeTabLayout({ pestanas }: { pestanas: readonly Pestana[] }) {
   return (
     <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'house', selected: 'house.fill' }}
-        />
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
+      {pestanas.map((pestana) => (
+        <NativeTabs.Trigger key={pestana.ruta} name={pestana.ruta}>
+          <NativeTabs.Trigger.Icon
+            sf={{
+              default: pestana.simbolo,
+              selected: pestana.simboloSeleccionado,
+            }}
+            md={pestana.iconoMaterial}
+          />
+          <NativeTabs.Trigger.Label>{pestana.titulo}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      ))}
     </NativeTabs>
   );
 }
 
-function ClassicTabLayout() {
+function ClassicTabLayout({ pestanas }: { pestanas: readonly Pestana[] }) {
   const colors = useColors();
   const colorScheme = useColorScheme();
+  const insets = useSafeAreaInsets();
   const isDark = colorScheme === 'dark';
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
@@ -37,13 +63,15 @@ function ClassicTabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
-        headerShown: true,
+        headerShown: false,
+        tabBarLabelStyle: { fontSize: 10, fontFamily: 'Inter_500Medium' },
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: isIOS ? 'transparent' : colors.background,
           borderTopWidth: isWeb ? 1 : 0,
           borderTopColor: colors.border,
           elevation: 0,
+          paddingBottom: isWeb ? 0 : insets.bottom,
           ...(isWeb ? { height: 84 } : {}),
         },
         tabBarBackground: () =>
@@ -63,29 +91,41 @@ function ClassicTabLayout() {
           ) : null,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, focused }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
-            ) : (
+      {pestanas.map((pestana) => (
+        <Tabs.Screen
+          key={pestana.ruta}
+          name={pestana.ruta}
+          options={{
+            title: pestana.titulo,
+            tabBarLabel: pestana.titulo,
+            tabBarIcon: ({ color, size }) => (
               <Feather
-                name="home"
-                size={22}
-                color={focused ? colors.primary : colors.mutedForeground}
+                name={pestana.icono}
+                size={size ?? 21}
+                color={typeof color === 'string' ? color : colors.primary}
               />
             ),
-        }}
-      />
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
+  const { sesion, cargando } = useSesion();
+  if (cargando) {
+    return (
+      <ContenedorPantalla>
+        <IndicadorCarga texto="Cargando tu espacio…" />
+      </ContenedorPantalla>
+    );
   }
-  return <ClassicTabLayout />;
+  if (!sesion) return <Redirect href={'/(auth)/login' as Href} />;
+
+  const pestanas = PESTANAS[sesion.usuario.rol];
+  if (Platform.OS === 'ios' && isLiquidGlassAvailable()) {
+    return <NativeTabLayout pestanas={pestanas} />;
+  }
+  return <ClassicTabLayout pestanas={pestanas} />;
 }

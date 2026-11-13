@@ -1,44 +1,54 @@
-# [Project name]
+# Plataforma Logística para Banco de Alimentos
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Aplicación Expo en español que conecta organizaciones donadoras de alimentos con organizaciones receptoras.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/mobile run dev` — iniciar Expo para probar la app en Expo Go.
+- `pnpm --filter @workspace/mobile run typecheck` — revisar los tipos de la app móvil.
+- `pnpm --filter @workspace/api-spec run codegen` — regenerar el cliente a partir del contrato OpenAPI.
+- `pnpm --filter @workspace/backend run dev` — iniciar la API Express.
+- El cliente móvil obtiene el dominio de `EXPO_PUBLIC_DOMAIN`; para otro entorno se puede definir `EXPO_PUBLIC_API_URL`.
+- El backend usa PostgreSQL en Supabase y requiere `SUPABASE_DATABASE_URL` y `JWT_SECRET` en Secrets.
+- En Replit, inicia el workflow `artifacts/mobile: expo` y escanea su código QR con Expo Go.
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- pnpm workspaces, Node.js 24 y TypeScript.
+- App: React Native, Expo Router y Expo Go.
+- API: Node.js, Express y TypeScript.
+- Base de datos: PostgreSQL con PostGIS en Supabase.
+- Autenticación: JWT; token móvil almacenado con `expo-secure-store`.
+- Ubicación y mapa: `expo-location` y `react-native-maps`.
+- Contrato API: OpenAPI; cliente generado con Orval y React Query.
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/mobile/app/` — rutas, acceso, registro, inicio y perfil.
+- `artifacts/mobile/context/SessionContext.tsx` — restauración y cierre de sesión.
+- `artifacts/mobile/constants/api.ts` — dominio de la API móvil.
+- `artifacts/mobile/constants/colors.ts` — colores y tema visual.
+- `backend/src/rutas/` — rutas de la API.
+- `lib/api-spec/openapi.yaml` — contrato fuente para el cliente móvil.
+- `database/` — esquema, índices, semillas, datos de prueba y diccionario.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- La app conserva la estructura del monorepo importado y consume las rutas existentes del backend.
+- Las secciones de inventario, publicación, necesidades y donaciones quedan señaladas para las fases posteriores.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Las organizaciones pueden crear una cuenta como donadoras o receptoras, registrar su ubicación y consultar los datos de su perfil. Las pantallas de las fases 5 y 6 aparecen como marcadores de posición.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+La interfaz, los nombres visibles y los comentarios nuevos deben mantenerse en español.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- El registro requiere permiso de ubicación y coordenadas válidas porque el backend exige latitud y longitud.
+- Expo Push Notifications necesita permiso del dispositivo y la asociación del proyecto Expo para obtener un token de envío.
 
 ## Pointers
 

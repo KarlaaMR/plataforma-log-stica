@@ -9,28 +9,304 @@ servers:
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+    description: Estado de la API
+  - name: autenticacion
+    description: Registro e inicio de sesión
+  - name: perfil
+    description: Perfil y preferencias de notificación
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
-      summary: Health check
-      description: Returns server health status
+      summary: Consultar el estado de la API
+      description: Comprueba que el servicio esté disponible
       responses:
         "200":
-          description: Healthy
+          description: Servicio disponible
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/login:
+    post:
+      operationId: iniciarSesion
+      tags: [autenticacion]
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosInicioSesion"
+      responses:
+        "200":
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaSesion"
+  /auth/registro:
+    post:
+      operationId: registrarCuenta
+      tags: [autenticacion]
+      summary: Crear una cuenta de donador o receptor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosRegistro"
+      responses:
+        "201":
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaSesion"
+  /perfil:
+    get:
+      operationId: obtenerPerfil
+      tags: [perfil]
+      summary: Consultar el perfil de la organización
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Perfil consultado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaPerfil"
+  /perfil/token-notificacion:
+    put:
+      operationId: actualizarTokenNotificacion
+      tags: [perfil]
+      summary: Guardar el token de notificaciones
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosTokenNotificacion"
+      responses:
+        "200":
+          description: Token guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaTokenNotificacion"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
+        ok:
+          type: boolean
+        datos:
+          type: object
+          properties:
+            estado:
+              type: string
+          required: [estado]
+        mensaje:
           type: string
+      required: [ok, datos, mensaje]
+    UsuarioAutenticado:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        rol:
+          type: string
+          enum: [donador, receptor]
+      required: [id, nombre, rol]
+    DatosSesion:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        usuario:
+          $ref: "#/components/schemas/UsuarioAutenticado"
+      required: [token, usuario]
+    RespuestaSesion:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/DatosSesion"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    DatosInicioSesion:
+      type: object
+      additionalProperties: false
+      properties:
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          minLength: 1
+          maxLength: 72
+      required: [correo, contrasena]
+    DatosRegistro:
+      oneOf:
+        - $ref: "#/components/schemas/RegistroDonador"
+        - $ref: "#/components/schemas/RegistroReceptor"
+      discriminator:
+        propertyName: rol
+    DatosUbicacionRegistro:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 120
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          minLength: 8
+          maxLength: 72
+        telefono:
+          type: string
+          minLength: 6
+          maxLength: 25
+        direccion:
+          type: string
+          minLength: 4
+          maxLength: 250
+        latitud:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitud:
+          type: number
+          minimum: -180
+          maximum: 180
       required:
-        - status
+        - nombre
+        - correo
+        - contrasena
+        - telefono
+        - direccion
+        - latitud
+        - longitud
+    RegistroDonador:
+      allOf:
+        - $ref: "#/components/schemas/DatosUbicacionRegistro"
+        - type: object
+          properties:
+            rol:
+              type: string
+              const: donador
+            tipo:
+              type: string
+              enum: [supermercado, restaurante, central_abasto, productor]
+          required: [rol, tipo]
+    RegistroReceptor:
+      allOf:
+        - $ref: "#/components/schemas/DatosUbicacionRegistro"
+        - type: object
+          properties:
+            rol:
+              type: string
+              const: receptor
+            tipo:
+              type: string
+              enum: [banco_alimentos, albergue, comedor]
+            capacidad:
+              type: integer
+              minimum: 1
+          required: [rol, tipo, capacidad]
+    PerfilOrganizacion:
+      type: object
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [donador, receptor]
+        creado_en:
+          type: string
+          format: date-time
+        nombre_organizacion:
+          type: [string, "null"]
+        tipo:
+          type: [string, "null"]
+        telefono:
+          type: [string, "null"]
+        direccion:
+          type: [string, "null"]
+        capacidad:
+          type: [integer, "null"]
+        latitud:
+          type: [number, "null"]
+        longitud:
+          type: [number, "null"]
+      required:
+        - id
+        - nombre
+        - correo
+        - rol
+        - creado_en
+        - nombre_organizacion
+        - tipo
+        - telefono
+        - direccion
+        - capacidad
+        - latitud
+        - longitud
+    RespuestaPerfil:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/PerfilOrganizacion"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    DatosTokenNotificacion:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 512
+      required: [token]
+    RespuestaTokenNotificacion:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: object
+          properties:
+            guardado:
+              type: boolean
+          required: [guardado]
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
 
