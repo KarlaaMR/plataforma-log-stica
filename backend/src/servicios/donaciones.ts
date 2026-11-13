@@ -127,7 +127,14 @@ export async function solicitarDonacion(
     );
 
     return {
-      ...formatearDonacion(donacion),
+      id: donacion.id,
+      lote_id: donacion.lote_id,
+      receptor_id: donacion.receptor_id,
+      cantidad_asignada: Number(donacion.cantidad_asignada),
+      estado: donacion.estado,
+      fecha_asignacion: donacion.fecha_asignacion,
+      fecha_recoleccion: null,
+      fecha_entrega: null,
       idUsuarioDonador: lote.donador_usuario_id,
     };
   });

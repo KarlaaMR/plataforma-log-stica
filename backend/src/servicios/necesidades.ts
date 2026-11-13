@@ -12,9 +12,13 @@ export interface NecesidadRespuesta {
   activa: boolean;
 }
 
-interface NecesidadBase extends Omit<NecesidadRespuesta, "categoria"> {
-  cantidad_requerida: string | number;
+interface NecesidadBase {
+  id: string;
+  categoria_id: string;
   categoria: string;
+  cantidad_requerida: string | number;
+  vigencia: string;
+  activa: boolean;
 }
 
 function formatearNecesidad(necesidad: NecesidadBase): NecesidadRespuesta {

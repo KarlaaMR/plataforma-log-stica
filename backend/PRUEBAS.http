@@ -1,96 +1,182 @@
 @baseUrl = http://localhost:80/api
 @tokenDonador = {{iniciarSesionDonador.response.body.$.datos.token}}
 @tokenReceptor = {{iniciarSesionReceptor.response.body.$.datos.token}}
+@tokenAdmin = {{iniciarSesionAdmin.response.body.$.datos.token}}
 
-### Registrar un donador. El campo nombre también se guarda como razón social.
-# @name registroDonador
-POST {{baseUrl}}/auth/registro
-Content-Type: application/json
-
-{
-  "rol": "donador",
-  "nombre": "Abarrotes de prueba Fase 2",
-  "correo": "donador.fase2@prueba.local",
-  "contrasena": "Donador123",
-  "tipo": "supermercado",
-  "telefono": "9935550101",
-  "direccion": "Centro, Villahermosa, Tabasco",
-  "latitud": 17.9895,
-  "longitud": -92.9475
-}
-
-### Registrar un receptor. El campo nombre también se guarda como nombre de organización.
-# @name registroReceptor
-POST {{baseUrl}}/auth/registro
-Content-Type: application/json
-
-{
-  "rol": "receptor",
-  "nombre": "Comedor de prueba Fase 2",
-  "correo": "receptor.fase2@prueba.local",
-  "contrasena": "Receptor123",
-  "tipo": "comedor",
-  "telefono": "9935550102",
-  "direccion": "Atasta, Villahermosa, Tabasco",
-  "latitud": 17.9855,
-  "longitud": -92.941,
-  "capacidad": 250
-}
-
-### Iniciar sesión como donador
+### Iniciar sesión como donador semilla (contraseña: 123456)
 # @name iniciarSesionDonador
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "correo": "donador.fase2@prueba.local",
-  "contrasena": "Donador123"
+  "correo": "donador.supermercado@prueba.local",
+  "contrasena": "123456"
 }
 
-### Iniciar sesión como receptor
+### Iniciar sesión como receptor semilla (contraseña: 123456)
 # @name iniciarSesionReceptor
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "correo": "receptor.fase2@prueba.local",
-  "contrasena": "Receptor123"
+  "correo": "receptor.banco@prueba.local",
+  "contrasena": "123456"
 }
 
-### Consultar perfil del donador
-GET {{baseUrl}}/perfil
-Authorization: Bearer {{tokenDonador}}
-
-### Consultar perfil del receptor
-GET {{baseUrl}}/perfil
-Authorization: Bearer {{tokenReceptor}}
-
-### Guardar token de notificaciones del donador
-PUT {{baseUrl}}/perfil/token-notificacion
-Authorization: Bearer {{tokenDonador}}
+### Iniciar sesión como administrador semilla (contraseña: 123456)
+# @name iniciarSesionAdmin
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+  "correo": "admin@prueba.local",
+  "contrasena": "123456"
 }
 
-### Guardar token de notificaciones del receptor
-PUT {{baseUrl}}/perfil/token-notificacion
-Authorization: Bearer {{tokenReceptor}}
-Content-Type: application/json
-
-{
-  "token": "ExponentPushToken[yyyyyyyyyyyyyyyyyyyyyy]"
-}
-
-### Consultar categorías
+### Consultar categorías: en la semilla, el id 1 es perecederos
 GET {{baseUrl}}/categorias
 
-### Consultar todos los productos
+### Consultar productos: en la semilla, el id 1 es Carne de res (kg)
 GET {{baseUrl}}/productos
 
-### Buscar productos por nombre
-GET {{baseUrl}}/productos?buscar=Leche
+### El receptor registra necesidad de 2 kg de perecederos
+# @name crearNecesidad
+POST {{baseUrl}}/necesidades
+Authorization: Bearer {{tokenReceptor}}
+Content-Type: application/json
 
-### Consultar estado del backend
-GET {{baseUrl}}/healthz
+{
+  "categoria_id": "1",
+  "cantidad_requerida": 2,
+  "vigencia": "2099-12-31"
+}
+
+### Consultar las necesidades propias
+GET {{baseUrl}}/necesidades
+Authorization: Bearer {{tokenReceptor}}
+
+### El donador publica un lote de 10 kg con ubicación de su organización
+# @name publicarLote
+POST {{baseUrl}}/lotes
+Authorization: Bearer {{tokenDonador}}
+Content-Type: application/json
+
+{
+  "producto_id": "1",
+  "cantidad": 10,
+  "fecha_caducidad": "2099-12-31"
+}
+
+### Consultar los lotes propios en orden FEFO
+GET {{baseUrl}}/lotes?estatus=disponible
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar el detalle del lote recién publicado
+GET {{baseUrl}}/lotes/{{publicarLote.response.body.$.datos.id}}
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar lotes a 10 km o menos del receptor
+GET {{baseUrl}}/lotes/cercanos?radio_km=10
+Authorization: Bearer {{tokenReceptor}}
+
+### Consultar resumen del donador
+GET {{baseUrl}}/donador/resumen
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar resumen del receptor
+GET {{baseUrl}}/receptor/resumen
+Authorization: Bearer {{tokenReceptor}}
+
+### El receptor solicita el lote; se notifica al donador
+# @name solicitarDonacion
+POST {{baseUrl}}/donaciones/solicitar
+Authorization: Bearer {{tokenReceptor}}
+Content-Type: application/json
+
+{
+  "lote_id": "{{publicarLote.response.body.$.datos.id}}"
+}
+
+### Repetir la solicitud anterior debe devolver HTTP 409
+POST {{baseUrl}}/donaciones/solicitar
+Authorization: Bearer {{tokenReceptor}}
+Content-Type: application/json
+
+{
+  "lote_id": "{{publicarLote.response.body.$.datos.id}}"
+}
+
+### Consultar donaciones del donador con datos de contacto
+GET {{baseUrl}}/donaciones
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar donaciones del receptor con datos de contacto
+GET {{baseUrl}}/donaciones
+Authorization: Bearer {{tokenReceptor}}
+
+### El donador confirma la entrega
+PUT {{baseUrl}}/donaciones/{{solicitarDonacion.response.body.$.datos.id}}/confirmar-entrega
+Authorization: Bearer {{tokenDonador}}
+
+### El receptor confirma la recepción y el lote pasa a entregado
+PUT {{baseUrl}}/donaciones/{{solicitarDonacion.response.body.$.datos.id}}/confirmar-recepcion
+Authorization: Bearer {{tokenReceptor}}
+
+### Consultar el reporte del donador
+GET {{baseUrl}}/reportes
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar el reporte del receptor
+GET {{baseUrl}}/reportes
+Authorization: Bearer {{tokenReceptor}}
+
+### Consultar notificaciones del donador
+# @name listarNotificacionesDonador
+GET {{baseUrl}}/notificaciones
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar notificaciones no leídas del donador
+GET {{baseUrl}}/notificaciones/no-leidas
+Authorization: Bearer {{tokenDonador}}
+
+### Marcar como leída la notificación más reciente del donador
+PUT {{baseUrl}}/notificaciones/{{listarNotificacionesDonador.response.body.$.datos[0].id}}/leida
+Authorization: Bearer {{tokenDonador}}
+
+### Consultar notificaciones del receptor
+GET {{baseUrl}}/notificaciones
+Authorization: Bearer {{tokenReceptor}}
+
+### Marcar como leída la necesidad propia
+PUT {{baseUrl}}/necesidades/{{crearNecesidad.response.body.$.datos.id}}/cancelar
+Authorization: Bearer {{tokenReceptor}}
+
+### Ejemplo opcional: publicar otro lote y cancelar una solicitud asignada
+# @name publicarLoteCancelacion
+POST {{baseUrl}}/lotes
+Authorization: Bearer {{tokenDonador}}
+Content-Type: application/json
+
+{
+  "producto_id": "1",
+  "cantidad": 5,
+  "fecha_caducidad": "2099-12-31"
+}
+
+### Solicitar el segundo lote
+# @name solicitarDonacionCancelable
+POST {{baseUrl}}/donaciones/solicitar
+Authorization: Bearer {{tokenReceptor}}
+Content-Type: application/json
+
+{
+  "lote_id": "{{publicarLoteCancelacion.response.body.$.datos.id}}"
+}
+
+### Cancelar mientras sigue asignada y devolver el lote a disponible
+PUT {{baseUrl}}/donaciones/{{solicitarDonacionCancelable.response.body.$.datos.id}}/cancelar
+Authorization: Bearer {{tokenReceptor}}
+
+### Ejecutar manualmente vencimientos; solo acepta rol admin
+POST {{baseUrl}}/admin/ejecutar-cron
+Authorization: Bearer {{tokenAdmin}}

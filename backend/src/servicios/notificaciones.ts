@@ -97,6 +97,29 @@ export async function enviarPushExpo(
         registrarError(
           `Expo Push API respondió con estado HTTP ${respuesta.status}.`,
         );
+        continue;
+      }
+
+      const cuerpo: unknown = await respuesta.json();
+      if (
+        typeof cuerpo === "object" &&
+        cuerpo !== null &&
+        "data" in cuerpo &&
+        Array.isArray(cuerpo.data)
+      ) {
+        const rechazadas = cuerpo.data.filter(
+          (ticket: unknown) =>
+            typeof ticket === "object" &&
+            ticket !== null &&
+            "status" in ticket &&
+            ticket.status === "error",
+        ).length;
+
+        if (rechazadas > 0) {
+          registrarError(
+            `Expo Push API rechazó ${rechazadas} notificaciones.`,
+          );
+        }
       }
     } catch (error) {
       registrarError("No se pudo enviar una notificación push de Expo.", error);

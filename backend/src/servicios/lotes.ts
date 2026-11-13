@@ -70,6 +70,7 @@ async function consultarLotesDonador(
   let condicionEstatus = "";
   let condicionId = "";
   let condicionLimite = "";
+  let condicionNoVencido = "";
 
   if (filtros.estatus) {
     parametros.push(filtros.estatus);
@@ -84,6 +85,7 @@ async function consultarLotesDonador(
   if (limite) {
     parametros.push(limite);
     condicionLimite = `LIMIT $${parametros.length}`;
+    condicionNoVencido = "AND lote.fecha_caducidad >= CURRENT_DATE";
   }
 
   const resultado = await grupoConexiones.query<LoteBase>(
@@ -105,6 +107,7 @@ async function consultarLotesDonador(
      JOIN categoria_alimento
        ON categoria_alimento.id = producto.categoria_id
      WHERE donador.usuario_id = $1
+       ${condicionNoVencido}
        ${condicionEstatus}
        ${condicionId}
      ORDER BY lote.fecha_caducidad ASC, lote.id ASC
@@ -426,7 +429,7 @@ export async function obtenerResumenReceptor(
            AND necesidad.activa = TRUE
        ) AS necesidades_activas,
        COUNT(*) FILTER (
-         WHERE donacion.estado IN ('asignada', 'recolectada')
+         WHERE donacion.estado = 'recolectada'
        )::INT AS donaciones_en_camino,
        COUNT(*) FILTER (
          WHERE donacion.estado = 'entregada'
