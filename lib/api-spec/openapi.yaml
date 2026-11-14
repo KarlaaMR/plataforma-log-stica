@@ -14,6 +14,12 @@ tags:
     description: Registro e inicio de sesión
   - name: perfil
     description: Perfil y preferencias de notificación
+  - name: inventario
+    description: Inventario y resumen de donadores
+  - name: catalogo
+    description: Productos del catálogo
+  - name: donaciones
+    description: Seguimiento de donaciones
 paths:
   /healthz:
     get:
@@ -98,6 +104,134 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RespuestaTokenNotificacion"
+  /donador/resumen:
+    get:
+      operationId: obtenerResumenDonador
+      tags: [inventario]
+      summary: Consultar el resumen del donador
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Resumen consultado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaResumenDonador"
+  /lotes:
+    get:
+      operationId: listarLotes
+      tags: [inventario]
+      summary: Consultar los lotes del donador
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: estatus
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EstatusLote"
+      responses:
+        "200":
+          description: Lotes consultados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaLotes"
+    post:
+      operationId: crearLote
+      tags: [inventario]
+      summary: Publicar un lote de alimentos
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosCrearLote"
+      responses:
+        "201":
+          description: Lote publicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaLote"
+  /lotes/{id}:
+    get:
+      operationId: obtenerLote
+      tags: [inventario]
+      summary: Consultar el detalle de un lote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador del lote
+      responses:
+        "200":
+          description: Lote consultado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaLote"
+  /productos:
+    get:
+      operationId: listarProductos
+      tags: [catalogo]
+      summary: Buscar productos del catálogo
+      parameters:
+        - name: buscar
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: Productos consultados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaProductos"
+  /donaciones:
+    get:
+      operationId: listarDonaciones
+      tags: [donaciones]
+      summary: Consultar las donaciones del usuario
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Donaciones consultadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaDonaciones"
+  /donaciones/{id}/confirmar-entrega:
+    put:
+      operationId: confirmarEntregaDonacion
+      tags: [donaciones]
+      summary: Confirmar la recolección de una donación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la donación
+      responses:
+        "200":
+          description: Entrega confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaDonacion"
 components:
   securitySchemes:
     bearerAuth:
@@ -105,6 +239,245 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    EstatusLote:
+      type: string
+      enum: [disponible, asignado, entregado, vencido]
+    SemaforoUrgencia:
+      type: string
+      enum: [critico, proximo, normal, vencido]
+    Lote:
+      type: object
+      properties:
+        id:
+          type: string
+        producto_id:
+          type: string
+        producto:
+          type: string
+        categoria:
+          type: string
+        cantidad:
+          type: number
+        unidad_medida:
+          type: string
+        fecha_caducidad:
+          type: string
+          format: date
+        estatus:
+          $ref: "#/components/schemas/EstatusLote"
+        dias_restantes:
+          type: integer
+        semaforo:
+          $ref: "#/components/schemas/SemaforoUrgencia"
+      required:
+        - id
+        - producto_id
+        - producto
+        - categoria
+        - cantidad
+        - unidad_medida
+        - fecha_caducidad
+        - estatus
+        - dias_restantes
+        - semaforo
+    DatosCrearLote:
+      type: object
+      additionalProperties: false
+      properties:
+        producto_id:
+          type: string
+          pattern: "^[1-9]\\d{0,18}$"
+        cantidad:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 999999999.999
+        fecha_caducidad:
+          type: string
+          format: date
+      required: [producto_id, cantidad, fecha_caducidad]
+    RespuestaLote:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/Lote"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    RespuestaLotes:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lote"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    ResumenDonador:
+      type: object
+      properties:
+        lotes_disponibles:
+          type: integer
+        lotes_criticos:
+          type: integer
+        donaciones_en_proceso:
+          type: integer
+        donaciones_entregadas:
+          type: integer
+        lotes_mas_urgentes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lote"
+      required:
+        - lotes_disponibles
+        - lotes_criticos
+        - donaciones_en_proceso
+        - donaciones_entregadas
+        - lotes_mas_urgentes
+    RespuestaResumenDonador:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/ResumenDonador"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    ProductoCatalogo:
+      type: object
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        categoria:
+          type: string
+        unidad_medida:
+          type: string
+      required: [id, nombre, categoria, unidad_medida]
+    RespuestaProductos:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoCatalogo"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    EstadoDonacion:
+      type: string
+      enum: [asignada, recolectada, entregada, cancelada]
+    Donacion:
+      type: object
+      properties:
+        id:
+          type: string
+        lote_id:
+          type: string
+        receptor_id:
+          type: string
+        cantidad_asignada:
+          type: number
+        estado:
+          $ref: "#/components/schemas/EstadoDonacion"
+        fecha_asignacion:
+          type: string
+          format: date-time
+        fecha_recoleccion:
+          type: [string, "null"]
+          format: date-time
+        fecha_entrega:
+          type: [string, "null"]
+          format: date-time
+        contraparte_nombre:
+          type: string
+        contraparte_direccion:
+          type: string
+        contraparte_telefono:
+          type: string
+        producto:
+          type: string
+        unidad_medida:
+          type: string
+        fecha_caducidad:
+          type: string
+          format: date
+      required:
+        - id
+        - lote_id
+        - receptor_id
+        - cantidad_asignada
+        - estado
+        - fecha_asignacion
+        - fecha_recoleccion
+        - fecha_entrega
+        - contraparte_nombre
+        - contraparte_direccion
+        - contraparte_telefono
+        - producto
+        - unidad_medida
+        - fecha_caducidad
+    DonacionActualizada:
+      type: object
+      properties:
+        id:
+          type: string
+        lote_id:
+          type: string
+        receptor_id:
+          type: string
+        cantidad_asignada:
+          type: number
+        estado:
+          $ref: "#/components/schemas/EstadoDonacion"
+        fecha_asignacion:
+          type: string
+          format: date-time
+        fecha_recoleccion:
+          type: [string, "null"]
+          format: date-time
+        fecha_entrega:
+          type: [string, "null"]
+          format: date-time
+      required:
+        - id
+        - lote_id
+        - receptor_id
+        - cantidad_asignada
+        - estado
+        - fecha_asignacion
+        - fecha_recoleccion
+        - fecha_entrega
+    RespuestaDonaciones:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Donacion"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    RespuestaDonacion:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/DonacionActualizada"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
     HealthStatus:
       type: object
       properties:

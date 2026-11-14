@@ -24,7 +24,8 @@
         {
           "locationWhenInUsePermission": "Usamos tu ubicación para mostrar el punto de tu organización y coordinar entregas."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

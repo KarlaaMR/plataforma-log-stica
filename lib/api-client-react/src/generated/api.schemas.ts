@@ -5,6 +5,143 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type EstatusLote = typeof EstatusLote[keyof typeof EstatusLote];
+
+
+export const EstatusLote = {
+  disponible: 'disponible',
+  asignado: 'asignado',
+  entregado: 'entregado',
+  vencido: 'vencido',
+} as const;
+
+export type SemaforoUrgencia = typeof SemaforoUrgencia[keyof typeof SemaforoUrgencia];
+
+
+export const SemaforoUrgencia = {
+  critico: 'critico',
+  proximo: 'proximo',
+  normal: 'normal',
+  vencido: 'vencido',
+} as const;
+
+export interface Lote {
+  id: string;
+  producto_id: string;
+  producto: string;
+  categoria: string;
+  cantidad: number;
+  unidad_medida: string;
+  fecha_caducidad: string;
+  estatus: EstatusLote;
+  dias_restantes: number;
+  semaforo: SemaforoUrgencia;
+}
+
+export interface DatosCrearLote {
+  /** @pattern ^[1-9]\d{0,18}$ */
+  producto_id: string;
+  /**
+     * @maximum 999999999.999
+     * @exclusiveMinimum 0
+     */
+  cantidad: number;
+  fecha_caducidad: string;
+}
+
+export interface RespuestaLote {
+  ok: boolean;
+  datos: Lote;
+  mensaje: string;
+}
+
+export interface RespuestaLotes {
+  ok: boolean;
+  datos: Lote[];
+  mensaje: string;
+}
+
+export interface ResumenDonador {
+  lotes_disponibles: number;
+  lotes_criticos: number;
+  donaciones_en_proceso: number;
+  donaciones_entregadas: number;
+  lotes_mas_urgentes: Lote[];
+}
+
+export interface RespuestaResumenDonador {
+  ok: boolean;
+  datos: ResumenDonador;
+  mensaje: string;
+}
+
+export interface ProductoCatalogo {
+  id: string;
+  nombre: string;
+  categoria: string;
+  unidad_medida: string;
+}
+
+export interface RespuestaProductos {
+  ok: boolean;
+  datos: ProductoCatalogo[];
+  mensaje: string;
+}
+
+export type EstadoDonacion = typeof EstadoDonacion[keyof typeof EstadoDonacion];
+
+
+export const EstadoDonacion = {
+  asignada: 'asignada',
+  recolectada: 'recolectada',
+  entregada: 'entregada',
+  cancelada: 'cancelada',
+} as const;
+
+export interface Donacion {
+  id: string;
+  lote_id: string;
+  receptor_id: string;
+  cantidad_asignada: number;
+  estado: EstadoDonacion;
+  fecha_asignacion: string;
+  /** @nullable */
+  fecha_recoleccion: string | null;
+  /** @nullable */
+  fecha_entrega: string | null;
+  contraparte_nombre: string;
+  contraparte_direccion: string;
+  contraparte_telefono: string;
+  producto: string;
+  unidad_medida: string;
+  fecha_caducidad: string;
+}
+
+export interface DonacionActualizada {
+  id: string;
+  lote_id: string;
+  receptor_id: string;
+  cantidad_asignada: number;
+  estado: EstadoDonacion;
+  fecha_asignacion: string;
+  /** @nullable */
+  fecha_recoleccion: string | null;
+  /** @nullable */
+  fecha_entrega: string | null;
+}
+
+export interface RespuestaDonaciones {
+  ok: boolean;
+  datos: Donacion[];
+  mensaje: string;
+}
+
+export interface RespuestaDonacion {
+  ok: boolean;
+  datos: DonacionActualizada;
+  mensaje: string;
+}
+
 export type HealthStatusDatos = {
   estado: string;
 };
@@ -169,4 +306,15 @@ export interface RespuestaTokenNotificacion {
   datos: RespuestaTokenNotificacionDatos;
   mensaje: string;
 }
+
+export type ListarLotesParams = {
+estatus?: EstatusLote;
+};
+
+export type ListarProductosParams = {
+/**
+ * @maxLength 100
+ */
+buscar?: string;
+};
 

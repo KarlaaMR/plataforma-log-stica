@@ -172,3 +172,184 @@ export const ActualizarTokenNotificacionResponse = zod.object({
 })
 
 
+/**
+ * @summary Consultar el resumen del donador
+ */
+export const ObtenerResumenDonadorResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.object({
+  "lotes_disponibles": zod.number().int(),
+  "lotes_criticos": zod.number().int(),
+  "donaciones_en_proceso": zod.number().int(),
+  "donaciones_entregadas": zod.number().int(),
+  "lotes_mas_urgentes": zod.array(zod.object({
+  "id": zod.string(),
+  "producto_id": zod.string(),
+  "producto": zod.string(),
+  "categoria": zod.string(),
+  "cantidad": zod.number(),
+  "unidad_medida": zod.string(),
+  "fecha_caducidad": zod.coerce.date(),
+  "estatus": zod.enum(['disponible', 'asignado', 'entregado', 'vencido']),
+  "dias_restantes": zod.number().int(),
+  "semaforo": zod.enum(['critico', 'proximo', 'normal', 'vencido'])
+}))
+}),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Consultar los lotes del donador
+ */
+export const ListarLotesQueryParams = zod.object({
+  "estatus": zod.enum(['disponible', 'asignado', 'entregado', 'vencido']).optional()
+})
+
+export const ListarLotesResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.array(zod.object({
+  "id": zod.string(),
+  "producto_id": zod.string(),
+  "producto": zod.string(),
+  "categoria": zod.string(),
+  "cantidad": zod.number(),
+  "unidad_medida": zod.string(),
+  "fecha_caducidad": zod.coerce.date(),
+  "estatus": zod.enum(['disponible', 'asignado', 'entregado', 'vencido']),
+  "dias_restantes": zod.number().int(),
+  "semaforo": zod.enum(['critico', 'proximo', 'normal', 'vencido'])
+})),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Publicar un lote de alimentos
+ */
+export const crearLoteBodyProductoIdRegExp = new RegExp('^[1-9]\\d{0,18}$');
+export const crearLoteBodyCantidadExclusiveMin = 0;
+export const crearLoteBodyCantidadMax = 999999999.999;
+
+
+
+export const CrearLoteBody = zod.object({
+  "producto_id": zod.string().regex(crearLoteBodyProductoIdRegExp),
+  "cantidad": zod.number().gt(crearLoteBodyCantidadExclusiveMin).max(crearLoteBodyCantidadMax),
+  "fecha_caducidad": zod.coerce.date()
+})
+
+export const CrearLoteResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.object({
+  "id": zod.string(),
+  "producto_id": zod.string(),
+  "producto": zod.string(),
+  "categoria": zod.string(),
+  "cantidad": zod.number(),
+  "unidad_medida": zod.string(),
+  "fecha_caducidad": zod.coerce.date(),
+  "estatus": zod.enum(['disponible', 'asignado', 'entregado', 'vencido']),
+  "dias_restantes": zod.number().int(),
+  "semaforo": zod.enum(['critico', 'proximo', 'normal', 'vencido'])
+}),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Consultar el detalle de un lote
+ */
+export const ObtenerLoteParams = zod.object({
+  "id": zod.coerce.string().describe('Identificador del lote')
+})
+
+export const ObtenerLoteResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.object({
+  "id": zod.string(),
+  "producto_id": zod.string(),
+  "producto": zod.string(),
+  "categoria": zod.string(),
+  "cantidad": zod.number(),
+  "unidad_medida": zod.string(),
+  "fecha_caducidad": zod.coerce.date(),
+  "estatus": zod.enum(['disponible', 'asignado', 'entregado', 'vencido']),
+  "dias_restantes": zod.number().int(),
+  "semaforo": zod.enum(['critico', 'proximo', 'normal', 'vencido'])
+}),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Buscar productos del catálogo
+ */
+export const listarProductosQueryBuscarMax = 100;
+
+
+
+export const ListarProductosQueryParams = zod.object({
+  "buscar": zod.coerce.string().max(listarProductosQueryBuscarMax).optional()
+})
+
+export const ListarProductosResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.array(zod.object({
+  "id": zod.string(),
+  "nombre": zod.string(),
+  "categoria": zod.string(),
+  "unidad_medida": zod.string()
+})),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Consultar las donaciones del usuario
+ */
+export const ListarDonacionesResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.array(zod.object({
+  "id": zod.string(),
+  "lote_id": zod.string(),
+  "receptor_id": zod.string(),
+  "cantidad_asignada": zod.number(),
+  "estado": zod.enum(['asignada', 'recolectada', 'entregada', 'cancelada']),
+  "fecha_asignacion": zod.coerce.date(),
+  "fecha_recoleccion": zod.coerce.date().nullable(),
+  "fecha_entrega": zod.coerce.date().nullable(),
+  "contraparte_nombre": zod.string(),
+  "contraparte_direccion": zod.string(),
+  "contraparte_telefono": zod.string(),
+  "producto": zod.string(),
+  "unidad_medida": zod.string(),
+  "fecha_caducidad": zod.coerce.date()
+})),
+  "mensaje": zod.string()
+})
+
+
+/**
+ * @summary Confirmar la recolección de una donación
+ */
+export const ConfirmarEntregaDonacionParams = zod.object({
+  "id": zod.coerce.string().describe('Identificador de la donación')
+})
+
+export const ConfirmarEntregaDonacionResponse = zod.object({
+  "ok": zod.boolean(),
+  "datos": zod.object({
+  "id": zod.string(),
+  "lote_id": zod.string(),
+  "receptor_id": zod.string(),
+  "cantidad_asignada": zod.number(),
+  "estado": zod.enum(['asignada', 'recolectada', 'entregada', 'cancelada']),
+  "fecha_asignacion": zod.coerce.date(),
+  "fecha_recoleccion": zod.coerce.date().nullable(),
+  "fecha_entrega": zod.coerce.date().nullable()
+}),
+  "mensaje": zod.string()
+})
+
+
