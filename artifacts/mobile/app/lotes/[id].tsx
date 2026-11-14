@@ -26,7 +26,15 @@ export default function DetalleLote() {
           <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={[styles.volver, { backgroundColor: colores.card, borderColor: colores.border }]}><Feather name="arrow-left" size={20} color={colores.foreground} /></Pressable>
           <Text style={[styles.titulo, { color: colores.foreground }]}>Detalle del lote</Text>
         </View>
-        {query.isLoading ? <IndicadorCarga texto="Cargando lote…" /> : query.isError ? <MensajeError texto="No pudimos cargar este lote." alReintentar={() => void query.refetch()} /> : lote ? <DetalleContenido lote={lote} /> : null}
+        {query.isLoading ? <IndicadorCarga texto="Cargando lote…" /> : query.isError ? <MensajeError texto="No pudimos cargar este lote." alReintentar={() => void query.refetch()} /> : lote ? <DetalleContenido lote={lote} /> : (
+          <Tarjeta style={styles.noEncontrado}>
+            <Feather name="archive" size={24} color={colores.mutedForeground} />
+            <Text style={[styles.textoNoEncontrado, { color: colores.mutedForeground }]}>No encontramos este lote. Puede que ya no esté disponible.</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.back()} testID="volver-inventario">
+              <Text style={[styles.enlace, { color: colores.primary }]}>Volver al inventario</Text>
+            </Pressable>
+          </Tarjeta>
+        )}
       </ScrollView>
     </ContenedorPantalla>
   );
@@ -79,4 +87,7 @@ const styles = StyleSheet.create({
   valor: { fontSize: 16, fontFamily: 'Inter_600SemiBold' },
   nota: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 15, alignItems: 'flex-start' },
   notaTexto: { flex: 1, fontSize: 13, lineHeight: 19, fontFamily: 'Inter_500Medium' },
+  noEncontrado: { alignItems: 'center', gap: 12, padding: 24 },
+  textoNoEncontrado: { fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: 'Inter_400Regular' },
+  enlace: { fontSize: 14, fontFamily: 'Inter_700Bold' },
 });

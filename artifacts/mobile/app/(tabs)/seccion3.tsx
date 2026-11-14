@@ -155,8 +155,8 @@ export default function TerceraSeccion() {
                 </View>
                 {errorFormulario ? <Text accessibilityRole="alert" style={[styles.errorTexto, { color: colores.destructive }]}>{errorFormulario}</Text> : null}
                 {errorSolicitud ? <MensajeError texto={errorSolicitud} alReintentar={enviar} /> : null}
-                <Boton titulo="Publicar lote" icono="arrow-right" onPress={enviar} cargando={crear.isPending} testID="publicar-lote" />
-                <Text style={[styles.ayuda, { color: colores.mutedForeground }]}>Al publicar confirmas que el alimento se encuentra en condiciones seguras.</Text>
+                <Boton titulo="Publicar" icono="arrow-right" onPress={enviar} cargando={crear.isPending} testID="publicar-lote" />
+                <Text style={[styles.ayuda, { color: colores.mutedForeground }]}>La fecha inicial es mañana; puedes cambiarla. Publica solo alimentos en condiciones seguras.</Text>
               </View>
             ) : null}
           </>

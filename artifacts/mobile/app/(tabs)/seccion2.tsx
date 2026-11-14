@@ -101,7 +101,7 @@ function LoteFila({ lote, onPress }: { lote: Lote; onPress: () => void }) {
   const color = lote.semaforo === 'normal' ? colores.signalGreen : lote.semaforo === 'proximo' ? colores.signalYellow : colores.signalRed;
   return (
     <Tarjeta alPresionar={onPress} style={styles.lote} etiquetaAccesible={`Detalle de ${lote.producto}`}>
-      <View style={[styles.banda, { backgroundColor: color }]} />
+      <View style={[styles.semaforoPunto, { backgroundColor: color }]} />
       <View style={styles.loteContenido}>
         <View style={styles.loteLinea}>
           <Text style={[styles.nombreLote, { color: colores.foreground }]} numberOfLines={1}>{lote.producto}</Text>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   chipTexto: { fontSize: 13, fontFamily: 'Inter_600SemiBold' },
   lista: { gap: 11 },
   lote: { flexDirection: 'row', gap: 12, padding: 0, overflow: 'hidden' },
-  banda: { width: 5 },
+  semaforoPunto: { width: 14, height: 14, borderRadius: 7, marginTop: 2 },
   loteContenido: { flex: 1, paddingVertical: 15, paddingRight: 14, gap: 6 },
   loteLinea: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   nombreLote: { flex: 1, fontSize: 16, fontFamily: 'Inter_700Bold' },

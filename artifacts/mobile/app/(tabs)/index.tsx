@@ -108,7 +108,7 @@ export default function Inicio() {
                 <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>¿Tienes alimentos seguros?</Text>
                 <Text style={[styles.subtitulo, { color: colores.mutedForeground }]}>Publícalos y coordinamos el siguiente paso.</Text>
               </View>
-              <Boton titulo="Publicar lote" icono="arrow-right" onPress={() => router.push('/(tabs)/seccion3' as Href)} />
+              <Boton titulo="Publicar donación" icono="arrow-right" onPress={() => router.push('/(tabs)/seccion3' as Href)} testID="publicar-donacion" />
             </Tarjeta>
             <View style={styles.seccionTitulo}>
               <View>
