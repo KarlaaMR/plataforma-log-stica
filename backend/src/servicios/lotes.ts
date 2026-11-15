@@ -38,11 +38,21 @@ interface LoteCercanoBase extends LoteBase {
   longitud: number;
 }
 
+interface LoteCercanoDetalleBase extends LoteCercanoBase {
+  donador_direccion: string;
+  donador_telefono: string;
+}
+
 export interface LoteCercano extends LoteRespuesta {
   distancia_km: number;
   donador_nombre: string;
   latitud: number;
   longitud: number;
+}
+
+export interface LoteCercanoDetalle extends LoteCercano {
+  donador_direccion: string;
+  donador_telefono: string;
 }
 
 interface ReceptoresCompatibles {
@@ -381,13 +391,68 @@ export async function listarLotesCercanos(
     [idUsuario, filtros.radio_km],
   );
 
-  return resultado.rows.map((lote) => ({
+  return resultado.rows.map(formatearLoteCercano);
+}
+
+export async function obtenerLoteCercano(
+  idUsuario: string,
+  idLote: string,
+): Promise<LoteCercanoDetalle> {
+  const resultado = await grupoConexiones.query<LoteCercanoDetalleBase>(
+    `SELECT
+       lote.id,
+       producto.id AS producto_id,
+       producto.nombre AS producto,
+       categoria_alimento.nombre AS categoria,
+       lote.cantidad,
+       producto.unidad_medida,
+       lote.fecha_caducidad,
+       lote.estatus,
+       (lote.fecha_caducidad - CURRENT_DATE)::INT AS dias_restantes,
+       ST_Distance(receptor.ubicacion, donador.ubicacion) / 1000.0
+         AS distancia_km,
+       donador.razon_social AS donador_nombre,
+       donador.direccion AS donador_direccion,
+       donador.telefono AS donador_telefono,
+       ST_Y(donador.ubicacion::GEOMETRY) AS latitud,
+       ST_X(donador.ubicacion::GEOMETRY) AS longitud
+     FROM receptor
+     JOIN lote
+       ON lote.id = $2
+      AND lote.estatus = 'disponible'
+      AND lote.fecha_caducidad >= CURRENT_DATE
+     JOIN donador
+       ON donador.id = lote.donador_id
+     JOIN producto
+       ON producto.id = lote.producto_id
+     JOIN categoria_alimento
+       ON categoria_alimento.id = producto.categoria_id
+     WHERE receptor.usuario_id = $1
+       AND ST_DWithin(receptor.ubicacion, donador.ubicacion, 20000)
+     LIMIT 1`,
+    [idUsuario, idLote],
+  );
+
+  const lote = resultado.rows[0];
+  if (!lote) {
+    throw new ErrorAplicacion(404, "No se encontró la donación cercana.");
+  }
+
+  return {
+    ...formatearLoteCercano(lote),
+    donador_direccion: lote.donador_direccion,
+    donador_telefono: lote.donador_telefono,
+  };
+}
+
+function formatearLoteCercano(lote: LoteCercanoBase): LoteCercano {
+  return {
     ...formatearLote(lote),
     distancia_km: Number(lote.distancia_km),
     donador_nombre: lote.donador_nombre,
     latitud: Number(lote.latitud),
     longitud: Number(lote.longitud),
-  }));
+  };
 }
 
 export async function obtenerResumenReceptor(

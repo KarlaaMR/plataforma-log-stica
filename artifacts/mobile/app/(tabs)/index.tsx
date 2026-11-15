@@ -9,7 +9,12 @@ import { Semaforo } from '@/components/Semaforo';
 import { Tarjeta } from '@/components/Tarjeta';
 import { useSesion } from '@/context/SessionContext';
 import { useColors } from '@/hooks/useColors';
-import { getObtenerResumenDonadorQueryKey, useObtenerResumenDonador } from '@workspace/api-client-react';
+import {
+  getObtenerResumenDonadorQueryKey,
+  useObtenerResumenDonador,
+  getObtenerResumenReceptorQueryKey,
+  useObtenerResumenReceptor,
+} from '@workspace/api-client-react';
 
 const ESTILOS_SEMAFORO = {
   critico: 'rojo',
@@ -27,27 +32,7 @@ export default function Inicio() {
   const datos = resumen.data?.datos;
 
   if (!donador) {
-    return (
-      <ContenedorPantalla>
-        <ScrollView contentContainerStyle={styles.contenido}>
-          <Text style={[styles.eyebrow, { color: colores.primary }]}>ESPACIO DE RECEPTOR</Text>
-          <Text style={[styles.titulo, { color: colores.foreground }]}>Hola, {nombre}</Text>
-          <Text style={[styles.subtitulo, { color: colores.mutedForeground }]}>
-            Conectamos las necesidades de tu organización con alimentos disponibles.
-          </Text>
-          <Tarjeta style={styles.hero}>
-            <View style={[styles.iconoHero, { backgroundColor: colores.secondary }]}>
-              <Feather name="map" size={23} color={colores.primary} />
-            </View>
-            <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>Encuentra alimentos cerca</Text>
-            <Text style={[styles.subtitulo, { color: colores.mutedForeground }]}>
-              Explora las opciones para conocer las donaciones que pueden apoyar a tu comunidad.
-            </Text>
-            <Boton titulo="Ver cerca de mí" icono="map-pin" onPress={() => router.push('/(tabs)/seccion2' as Href)} />
-          </Tarjeta>
-        </ScrollView>
-      </ContenedorPantalla>
-    );
+    return <InicioReceptor nombre={nombre} />;
   }
 
   const irInventario = (filtro?: string) =>
@@ -141,6 +126,136 @@ export default function Inicio() {
   );
 }
 
+function InicioReceptor({ nombre }: { nombre: string }) {
+  const colores = useColors();
+  const resumen = useObtenerResumenReceptor({
+    query: {
+      queryKey: getObtenerResumenReceptorQueryKey(),
+    },
+  });
+  const datos = resumen.data?.datos;
+
+  const irDonaciones = (vista: 'proceso' | 'historial') =>
+    router.push({ pathname: '/(tabs)/donaciones', params: { vista } } as Href);
+
+  return (
+    <ContenedorPantalla>
+      <ScrollView
+        contentContainerStyle={styles.contenido}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={resumen.isRefetching}
+            onRefresh={() => void resumen.refetch()}
+            tintColor={colores.primary}
+          />
+        }
+      >
+        <View style={styles.encabezado}>
+          <View style={styles.marca}>
+            <View style={[styles.iconoMarca, { backgroundColor: colores.secondary }]}>
+              <Feather name="heart" size={20} color={colores.primary} />
+            </View>
+            <Text style={[styles.nombreMarca, { color: colores.primary }]}>Red de alimentos</Text>
+          </View>
+          <Pressable
+            accessibilityLabel="Abrir perfil"
+            accessibilityRole="button"
+            onPress={() => router.push('/(tabs)/perfil' as Href)}
+            style={[styles.avatar, { backgroundColor: colores.card }]}
+            testID="abrir-perfil"
+          >
+            <Feather name="user" size={20} color={colores.primary} />
+          </Pressable>
+        </View>
+        <View style={styles.saludo}>
+          <Text style={[styles.eyebrow, { color: colores.mutedForeground }]}>ESPACIO DE RECEPTOR</Text>
+          <Text style={[styles.titulo, { color: colores.foreground }]}>Hola, {nombre}</Text>
+          <Text style={[styles.subtitulo, { color: colores.mutedForeground }]}>
+            Encuentra alimentos disponibles y organiza las necesidades de tu comunidad.
+          </Text>
+        </View>
+
+        {resumen.isLoading ? (
+          <View style={styles.esqueleto}>
+            {[0, 1, 2, 3].map((item) => (
+              <View key={item} style={[styles.bloqueCarga, { backgroundColor: colores.muted }]} />
+            ))}
+          </View>
+        ) : resumen.isError ? (
+          <MensajeError
+            texto="No pudimos cargar tu resumen."
+            alReintentar={() => void resumen.refetch()}
+          />
+        ) : datos ? (
+          <>
+            <View style={styles.cuadricula}>
+              <DatoResumen
+                numero={datos.donaciones_cercanas}
+                titulo="Donaciones cercanas"
+                icono="map-pin"
+                color={colores.primary}
+                onPress={() => router.push('/(tabs)/seccion2' as Href)}
+              />
+              <DatoResumen
+                numero={datos.necesidades_activas}
+                titulo="Necesidades activas"
+                icono="clipboard"
+                color={colores.signalYellow}
+                onPress={() => router.push('/(tabs)/seccion3' as Href)}
+              />
+              <DatoResumen
+                numero={datos.donaciones_en_camino}
+                titulo="En camino"
+                icono="truck"
+                color={colores.primary}
+                onPress={() => irDonaciones('proceso')}
+              />
+              <DatoResumen
+                numero={datos.donaciones_recibidas}
+                titulo="Recibidas"
+                icono="check-circle"
+                color={colores.signalGreen}
+                onPress={() => irDonaciones('historial')}
+              />
+            </View>
+            <View style={styles.accesos}>
+              <Tarjeta
+                alPresionar={() => router.push('/(tabs)/seccion2' as Href)}
+                style={styles.acceso}
+                testID="acceso-cerca-de-mi"
+              >
+                <View style={[styles.accesoIcono, { backgroundColor: colores.secondary }]}>
+                  <Feather name="map-pin" size={20} color={colores.primary} />
+                </View>
+                <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>Cerca de mí</Text>
+                <Text style={[styles.textoAcceso, { color: colores.mutedForeground }]}>
+                  Explora los alimentos disponibles.
+                </Text>
+                <Feather name="arrow-up-right" size={17} color={colores.primary} />
+              </Tarjeta>
+              <Tarjeta
+                alPresionar={() => router.push('/(tabs)/seccion3' as Href)}
+                style={styles.acceso}
+                testID="acceso-mis-necesidades"
+              >
+                <View style={[styles.accesoIcono, { backgroundColor: colores.accent }]}>
+                  <Feather name="clipboard" size={20} color={colores.accentForeground} />
+                </View>
+                <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>Mis necesidades</Text>
+                <Text style={[styles.textoAcceso, { color: colores.mutedForeground }]}>
+                  Mantén al día lo que requiere tu comunidad.
+                </Text>
+                <Feather name="arrow-up-right" size={17} color={colores.primary} />
+              </Tarjeta>
+            </View>
+          </>
+        ) : null}
+      </ScrollView>
+    </ContenedorPantalla>
+  );
+}
+
 function DatoResumen({ numero, titulo, icono, color, onPress }: { numero: number; titulo: string; icono: React.ComponentProps<typeof Feather>['name']; color: string; onPress: () => void }) {
   const colores = useColors();
   return (
@@ -188,4 +303,8 @@ const styles = StyleSheet.create({
   bloqueCarga: { width: '48%', height: 116, borderRadius: 18 },
   hero: { gap: 14, marginTop: 12 },
   iconoHero: { width: 47, height: 47, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  accesos: { flexDirection: 'row', gap: 10 },
+  acceso: { flex: 1, minHeight: 172, padding: 15, gap: 10 },
+  accesoIcono: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  textoAcceso: { flex: 1, fontSize: 12, lineHeight: 17, fontFamily: 'Inter_400Regular' },
 });

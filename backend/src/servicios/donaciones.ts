@@ -245,16 +245,17 @@ export async function confirmarRecepcion(
       throw new ErrorAplicacion(404, "No se encontró la donación.");
     }
 
-    if (donacion.estado !== "recolectada") {
+    if (donacion.estado !== "recolectada" && donacion.estado !== "asignada") {
       throw new ErrorAplicacion(
         409,
-        "La donación debe estar recolectada para confirmar la recepción.",
+        "La donación ya no se puede confirmar como recibida.",
       );
     }
 
     const actualizada = await cliente.query<DonacionBase>(
       `UPDATE donacion
        SET estado = 'entregada',
+           fecha_recoleccion = COALESCE(fecha_recoleccion, now()),
            fecha_entrega = now()
        WHERE id = $1
        RETURNING

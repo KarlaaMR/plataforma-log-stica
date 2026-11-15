@@ -26,19 +26,28 @@ import type {
 
 import type {
   DatosCrearLote,
+  DatosCrearNecesidad,
   DatosInicioSesion,
   DatosRegistro,
+  DatosSolicitarDonacion,
   DatosTokenNotificacion,
+  ErrorRespuesta,
   HealthStatus,
+  ListarLotesCercanosParams,
   ListarLotesParams,
   ListarProductosParams,
+  RespuestaCategorias,
   RespuestaDonacion,
   RespuestaDonaciones,
   RespuestaLote,
   RespuestaLotes,
+  RespuestaLotesCercanos,
+  RespuestaNecesidad,
+  RespuestaNecesidades,
   RespuestaPerfil,
   RespuestaProductos,
   RespuestaResumenDonador,
+  RespuestaResumenReceptor,
   RespuestaSesion,
   RespuestaTokenNotificacion
 } from './api.schemas';
@@ -638,6 +647,107 @@ export function useObtenerResumenDonador<TData = Awaited<ReturnType<typeof obten
 
 
 
+export const getObtenerResumenReceptorUrl = () => {
+
+
+
+
+  return `/api/receptor/resumen`
+}
+
+/**
+ * @summary Consultar el resumen del receptor
+ */
+export const obtenerResumenReceptor = async ( options?: Parameters<typeof customFetch>[1]): Promise<RespuestaResumenReceptor> => {
+
+  return customFetch<RespuestaResumenReceptor>(getObtenerResumenReceptorUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getObtenerResumenReceptorQueryKey = () => {
+    return [
+    `/api/receptor/resumen`
+    ] as const;
+    }
+
+
+export const getObtenerResumenReceptorQueryOptions = <TData = Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getObtenerResumenReceptorQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof obtenerResumenReceptor>>> = ({ signal }) => obtenerResumenReceptor({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ObtenerResumenReceptorQueryResult = NonNullable<Awaited<ReturnType<typeof obtenerResumenReceptor>>>
+export type ObtenerResumenReceptorQueryError = ErrorType<unknown>
+
+
+export function useObtenerResumenReceptor<TData = Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof obtenerResumenReceptor>>,
+          TError,
+          Awaited<ReturnType<typeof obtenerResumenReceptor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useObtenerResumenReceptor<TData = Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof obtenerResumenReceptor>>,
+          TError,
+          Awaited<ReturnType<typeof obtenerResumenReceptor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useObtenerResumenReceptor<TData = Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Consultar el resumen del receptor
+ */
+
+export function useObtenerResumenReceptor<TData = Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof obtenerResumenReceptor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getObtenerResumenReceptorQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListarLotesUrl = (params?: ListarLotesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -935,6 +1045,114 @@ export function useObtenerLote<TData = Awaited<ReturnType<typeof obtenerLote>>, 
 
 
 
+export const getListarLotesCercanosUrl = (params?: ListarLotesCercanosParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/lotes/cercanos?${stringifiedParams}` : `/api/lotes/cercanos`
+}
+
+/**
+ * @summary Consultar lotes disponibles cercanos al receptor
+ */
+export const listarLotesCercanos = async (params?: ListarLotesCercanosParams, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaLotesCercanos> => {
+
+  return customFetch<RespuestaLotesCercanos>(getListarLotesCercanosUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListarLotesCercanosQueryKey = (params?: ListarLotesCercanosParams,) => {
+    return [
+    `/api/lotes/cercanos`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListarLotesCercanosQueryOptions = <TData = Awaited<ReturnType<typeof listarLotesCercanos>>, TError = ErrorType<unknown>>(params?: ListarLotesCercanosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListarLotesCercanosQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listarLotesCercanos>>> = ({ signal }) => listarLotesCercanos(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListarLotesCercanosQueryResult = NonNullable<Awaited<ReturnType<typeof listarLotesCercanos>>>
+export type ListarLotesCercanosQueryError = ErrorType<unknown>
+
+
+export function useListarLotesCercanos<TData = Awaited<ReturnType<typeof listarLotesCercanos>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListarLotesCercanosParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarLotesCercanos>>,
+          TError,
+          Awaited<ReturnType<typeof listarLotesCercanos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarLotesCercanos<TData = Awaited<ReturnType<typeof listarLotesCercanos>>, TError = ErrorType<unknown>>(
+ params?: ListarLotesCercanosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarLotesCercanos>>,
+          TError,
+          Awaited<ReturnType<typeof listarLotesCercanos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarLotesCercanos<TData = Awaited<ReturnType<typeof listarLotesCercanos>>, TError = ErrorType<unknown>>(
+ params?: ListarLotesCercanosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Consultar lotes disponibles cercanos al receptor
+ */
+
+export function useListarLotesCercanos<TData = Awaited<ReturnType<typeof listarLotesCercanos>>, TError = ErrorType<unknown>>(
+ params?: ListarLotesCercanosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarLotesCercanos>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListarLotesCercanosQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListarProductosUrl = (params?: ListarProductosParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1043,6 +1261,370 @@ export function useListarProductos<TData = Awaited<ReturnType<typeof listarProdu
 
 
 
+export const getListarCategoriasUrl = () => {
+
+
+
+
+  return `/api/categorias`
+}
+
+/**
+ * @summary Consultar las categorías de alimentos
+ */
+export const listarCategorias = async ( options?: Parameters<typeof customFetch>[1]): Promise<RespuestaCategorias> => {
+
+  return customFetch<RespuestaCategorias>(getListarCategoriasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListarCategoriasQueryKey = () => {
+    return [
+    `/api/categorias`
+    ] as const;
+    }
+
+
+export const getListarCategoriasQueryOptions = <TData = Awaited<ReturnType<typeof listarCategorias>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListarCategoriasQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listarCategorias>>> = ({ signal }) => listarCategorias({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListarCategoriasQueryResult = NonNullable<Awaited<ReturnType<typeof listarCategorias>>>
+export type ListarCategoriasQueryError = ErrorType<unknown>
+
+
+export function useListarCategorias<TData = Awaited<ReturnType<typeof listarCategorias>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarCategorias>>,
+          TError,
+          Awaited<ReturnType<typeof listarCategorias>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarCategorias<TData = Awaited<ReturnType<typeof listarCategorias>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarCategorias>>,
+          TError,
+          Awaited<ReturnType<typeof listarCategorias>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarCategorias<TData = Awaited<ReturnType<typeof listarCategorias>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Consultar las categorías de alimentos
+ */
+
+export function useListarCategorias<TData = Awaited<ReturnType<typeof listarCategorias>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarCategorias>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListarCategoriasQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListarNecesidadesUrl = () => {
+
+
+
+
+  return `/api/necesidades`
+}
+
+/**
+ * @summary Consultar las necesidades del receptor
+ */
+export const listarNecesidades = async ( options?: Parameters<typeof customFetch>[1]): Promise<RespuestaNecesidades> => {
+
+  return customFetch<RespuestaNecesidades>(getListarNecesidadesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListarNecesidadesQueryKey = () => {
+    return [
+    `/api/necesidades`
+    ] as const;
+    }
+
+
+export const getListarNecesidadesQueryOptions = <TData = Awaited<ReturnType<typeof listarNecesidades>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListarNecesidadesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listarNecesidades>>> = ({ signal }) => listarNecesidades({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListarNecesidadesQueryResult = NonNullable<Awaited<ReturnType<typeof listarNecesidades>>>
+export type ListarNecesidadesQueryError = ErrorType<unknown>
+
+
+export function useListarNecesidades<TData = Awaited<ReturnType<typeof listarNecesidades>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarNecesidades>>,
+          TError,
+          Awaited<ReturnType<typeof listarNecesidades>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarNecesidades<TData = Awaited<ReturnType<typeof listarNecesidades>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listarNecesidades>>,
+          TError,
+          Awaited<ReturnType<typeof listarNecesidades>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListarNecesidades<TData = Awaited<ReturnType<typeof listarNecesidades>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Consultar las necesidades del receptor
+ */
+
+export function useListarNecesidades<TData = Awaited<ReturnType<typeof listarNecesidades>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listarNecesidades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListarNecesidadesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCrearNecesidadUrl = () => {
+
+
+
+
+  return `/api/necesidades`
+}
+
+/**
+ * @summary Registrar una necesidad de alimentos
+ */
+export const crearNecesidad = async (datosCrearNecesidad: DatosCrearNecesidad, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaNecesidad> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RespuestaNecesidad>(getCrearNecesidadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(datosCrearNecesidad)
+  }
+);}
+
+
+
+
+
+export const getCrearNecesidadMutationKey = () => ['crearNecesidad'] as const;
+
+export const getCrearNecesidadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof crearNecesidad>>, TError,CrearNecesidadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof crearNecesidad>>, TError,CrearNecesidadMutationVariables, TContext> => {
+
+const mutationKey = getCrearNecesidadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof crearNecesidad>>, CrearNecesidadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  crearNecesidad(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CrearNecesidadMutationResult = NonNullable<Awaited<ReturnType<typeof crearNecesidad>>>
+    export type CrearNecesidadMutationBody = BodyType<DatosCrearNecesidad>
+    export type CrearNecesidadMutationError = ErrorType<unknown>
+    export type CrearNecesidadMutationVariables = {data: BodyType<DatosCrearNecesidad>}
+
+    /**
+ * @summary Registrar una necesidad de alimentos
+ */
+export const useCrearNecesidad = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof crearNecesidad>>, TError,CrearNecesidadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof crearNecesidad>>,
+        TError,
+        CrearNecesidadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCrearNecesidadMutationOptions(options), queryClient);
+    }
+
+export const getCancelarNecesidadUrl = (id: string,) => {
+
+
+
+
+  return `/api/necesidades/${id}/cancelar`
+}
+
+/**
+ * @summary Cancelar una necesidad activa
+ */
+export const cancelarNecesidad = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaNecesidad> => {
+
+  return customFetch<RespuestaNecesidad>(getCancelarNecesidadUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelarNecesidadMutationKey = () => ['cancelarNecesidad'] as const;
+
+export const getCancelarNecesidadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelarNecesidad>>, TError,CancelarNecesidadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelarNecesidad>>, TError,CancelarNecesidadMutationVariables, TContext> => {
+
+const mutationKey = getCancelarNecesidadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelarNecesidad>>, CancelarNecesidadMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelarNecesidad(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelarNecesidadMutationResult = NonNullable<Awaited<ReturnType<typeof cancelarNecesidad>>>
+
+    export type CancelarNecesidadMutationError = ErrorType<unknown>
+    export type CancelarNecesidadMutationVariables = {id: string}
+
+    /**
+ * @summary Cancelar una necesidad activa
+ */
+export const useCancelarNecesidad = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelarNecesidad>>, TError,CancelarNecesidadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelarNecesidad>>,
+        TError,
+        CancelarNecesidadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelarNecesidadMutationOptions(options), queryClient);
+    }
+
 export const getListarDonacionesUrl = () => {
 
 
@@ -1144,6 +1726,94 @@ export function useListarDonaciones<TData = Awaited<ReturnType<typeof listarDona
 
 
 
+export const getSolicitarDonacionUrl = () => {
+
+
+
+
+  return `/api/donaciones/solicitar`
+}
+
+/**
+ * @summary Solicitar un lote disponible
+ */
+export const solicitarDonacion = async (datosSolicitarDonacion: DatosSolicitarDonacion, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaDonacion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RespuestaDonacion>(getSolicitarDonacionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(datosSolicitarDonacion)
+  }
+);}
+
+
+
+
+
+export const getSolicitarDonacionMutationKey = () => ['solicitarDonacion'] as const;
+
+export const getSolicitarDonacionMutationOptions = <TError = ErrorType<ErrorRespuesta>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof solicitarDonacion>>, TError,SolicitarDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof solicitarDonacion>>, TError,SolicitarDonacionMutationVariables, TContext> => {
+
+const mutationKey = getSolicitarDonacionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof solicitarDonacion>>, SolicitarDonacionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  solicitarDonacion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SolicitarDonacionMutationResult = NonNullable<Awaited<ReturnType<typeof solicitarDonacion>>>
+    export type SolicitarDonacionMutationBody = BodyType<DatosSolicitarDonacion>
+    export type SolicitarDonacionMutationError = ErrorType<ErrorRespuesta>
+    export type SolicitarDonacionMutationVariables = {data: BodyType<DatosSolicitarDonacion>}
+
+    /**
+ * @summary Solicitar un lote disponible
+ */
+export const useSolicitarDonacion = <TError = ErrorType<ErrorRespuesta>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof solicitarDonacion>>, TError,SolicitarDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof solicitarDonacion>>,
+        TError,
+        SolicitarDonacionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSolicitarDonacionMutationOptions(options), queryClient);
+    }
+
 export const getConfirmarEntregaDonacionUrl = (id: string,) => {
 
 
@@ -1216,5 +1886,153 @@ export const useConfirmarEntregaDonacion = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getConfirmarEntregaDonacionMutationOptions(options), queryClient);
+    }
+
+export const getConfirmarRecepcionDonacionUrl = (id: string,) => {
+
+
+
+
+  return `/api/donaciones/${id}/confirmar-recepcion`
+}
+
+/**
+ * @summary Confirmar la recepción de una donación
+ */
+export const confirmarRecepcionDonacion = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaDonacion> => {
+
+  return customFetch<RespuestaDonacion>(getConfirmarRecepcionDonacionUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmarRecepcionDonacionMutationKey = () => ['confirmarRecepcionDonacion'] as const;
+
+export const getConfirmarRecepcionDonacionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmarRecepcionDonacion>>, TError,ConfirmarRecepcionDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmarRecepcionDonacion>>, TError,ConfirmarRecepcionDonacionMutationVariables, TContext> => {
+
+const mutationKey = getConfirmarRecepcionDonacionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmarRecepcionDonacion>>, ConfirmarRecepcionDonacionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmarRecepcionDonacion(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmarRecepcionDonacionMutationResult = NonNullable<Awaited<ReturnType<typeof confirmarRecepcionDonacion>>>
+
+    export type ConfirmarRecepcionDonacionMutationError = ErrorType<unknown>
+    export type ConfirmarRecepcionDonacionMutationVariables = {id: string}
+
+    /**
+ * @summary Confirmar la recepción de una donación
+ */
+export const useConfirmarRecepcionDonacion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmarRecepcionDonacion>>, TError,ConfirmarRecepcionDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmarRecepcionDonacion>>,
+        TError,
+        ConfirmarRecepcionDonacionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmarRecepcionDonacionMutationOptions(options), queryClient);
+    }
+
+export const getCancelarDonacionUrl = (id: string,) => {
+
+
+
+
+  return `/api/donaciones/${id}/cancelar`
+}
+
+/**
+ * @summary Cancelar una donación asignada
+ */
+export const cancelarDonacion = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<RespuestaDonacion> => {
+
+  return customFetch<RespuestaDonacion>(getCancelarDonacionUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelarDonacionMutationKey = () => ['cancelarDonacion'] as const;
+
+export const getCancelarDonacionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelarDonacion>>, TError,CancelarDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelarDonacion>>, TError,CancelarDonacionMutationVariables, TContext> => {
+
+const mutationKey = getCancelarDonacionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelarDonacion>>, CancelarDonacionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelarDonacion(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelarDonacionMutationResult = NonNullable<Awaited<ReturnType<typeof cancelarDonacion>>>
+
+    export type CancelarDonacionMutationError = ErrorType<unknown>
+    export type CancelarDonacionMutationVariables = {id: string}
+
+    /**
+ * @summary Cancelar una donación asignada
+ */
+export const useCancelarDonacion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelarDonacion>>, TError,CancelarDonacionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelarDonacion>>,
+        TError,
+        CancelarDonacionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelarDonacionMutationOptions(options), queryClient);
     }
 

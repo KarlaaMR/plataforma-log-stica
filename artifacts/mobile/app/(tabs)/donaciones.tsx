@@ -4,7 +4,6 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ContenedorPantalla } from '@/components/ContenedorPantalla';
 import { MensajeError } from '@/components/Indicadores';
-import { PantallaMarcador } from '@/components/PantallaMarcador';
 import { Tarjeta } from '@/components/Tarjeta';
 import { useSesion } from '@/context/SessionContext';
 import { useColors } from '@/hooks/useColors';
@@ -18,9 +17,10 @@ export default function Donaciones() {
   const { sesion } = useSesion();
   const params = useLocalSearchParams<{ vista?: string }>();
   const donador = sesion?.usuario.rol === 'donador';
+  const receptor = sesion?.usuario.rol === 'receptor';
   const [vistaLocal, setVistaLocal] = useState<Pestaña>(params.vista === 'historial' ? 'historial' : 'proceso');
   const vista: Pestaña = params.vista === 'historial' ? 'historial' : params.vista === 'proceso' ? 'proceso' : vistaLocal;
-  const query = useListarDonaciones({ query: { enabled: donador, queryKey: getListarDonacionesQueryKey() } });
+  const query = useListarDonaciones({ query: { enabled: Boolean(sesion), queryKey: getListarDonacionesQueryKey() } });
   const donaciones = query.data?.datos ?? [];
   const visibles = donaciones.filter((d) => vista === 'proceso' ? d.estado === 'asignada' || d.estado === 'recolectada' : d.estado === 'entregada' || d.estado === 'cancelada');
 
@@ -28,10 +28,6 @@ export default function Donaciones() {
     setVistaLocal(tab);
     router.setParams({ vista: tab });
   };
-
-  if (!donador) {
-    return <PantallaMarcador titulo="Donaciones" fase="Fase 6" detalle="Aquí podrás consultar el seguimiento de las donaciones." icono="heart" />;
-  }
 
   return (
     <ContenedorPantalla>
@@ -42,8 +38,10 @@ export default function Donaciones() {
       >
         <View style={styles.encabezado}>
           <Text style={[styles.eyebrow, { color: colores.primary }]}>SEGUIMIENTO</Text>
-          <Text style={[styles.titulo, { color: colores.foreground }]}>Donaciones</Text>
-          <Text style={[styles.texto, { color: colores.mutedForeground }]}>Cada entrega acerca alimentos a una comunidad.</Text>
+          <Text style={[styles.titulo, { color: colores.foreground }]}>{receptor ? 'Mis donaciones' : 'Donaciones'}</Text>
+          <Text style={[styles.texto, { color: colores.mutedForeground }]}>
+            {receptor ? 'Sigue los alimentos que llegarán a tu organización.' : 'Cada entrega acerca alimentos a una comunidad.'}
+          </Text>
         </View>
         <View style={[styles.tabs, { backgroundColor: colores.muted }]}>
           <Tab titulo="En proceso" activo={vista === 'proceso'} onPress={() => cambiarVista('proceso')} />
@@ -56,8 +54,16 @@ export default function Donaciones() {
         ) : visibles.length === 0 ? (
           <Tarjeta style={styles.vacio}>
             <View style={[styles.vacioIcono, { backgroundColor: colores.secondary }]}><Feather name={vista === 'proceso' ? 'truck' : 'archive'} size={22} color={colores.primary} /></View>
-            <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>{vista === 'proceso' ? 'Sin entregas en curso' : 'Aún no hay historial'}</Text>
-            <Text style={[styles.texto, { color: colores.mutedForeground }]}>{vista === 'proceso' ? 'Cuando una organización solicite tus alimentos, el seguimiento aparecerá aquí.' : 'Las donaciones completadas aparecerán aquí.'}</Text>
+            <Text style={[styles.tituloTarjeta, { color: colores.foreground }]}>
+              {vista === 'proceso'
+                ? receptor ? 'Aún no has solicitado donaciones' : 'Sin entregas en curso'
+                : 'Aún no hay historial'}
+            </Text>
+            <Text style={[styles.texto, { color: colores.mutedForeground }]}>
+              {vista === 'proceso'
+                ? receptor ? 'Cuando un donador acepte tu solicitud, el seguimiento aparecerá aquí.' : 'Cuando una organización solicite tus alimentos, el seguimiento aparecerá aquí.'
+                : receptor ? 'Las donaciones recibidas aparecerán aquí.' : 'Las donaciones completadas aparecerán aquí.'}
+            </Text>
           </Tarjeta>
         ) : (
           <View style={styles.lista}>

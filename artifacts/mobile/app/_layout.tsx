@@ -32,6 +32,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="lotes/[id]" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="donaciones/[id]" options={{ presentation: 'modal', headerShown: false }} />
+      <Stack.Screen name="donaciones/solicitar/[id]" options={{ presentation: 'modal', headerShown: false }} />
     </Stack>
   );
 }

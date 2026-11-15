@@ -69,9 +69,80 @@ export interface ResumenDonador {
   lotes_mas_urgentes: Lote[];
 }
 
+export interface ResumenReceptor {
+  donaciones_cercanas: number;
+  necesidades_activas: number;
+  donaciones_en_camino: number;
+  donaciones_recibidas: number;
+}
+
 export interface RespuestaResumenDonador {
   ok: boolean;
   datos: ResumenDonador;
+  mensaje: string;
+}
+
+export interface RespuestaResumenReceptor {
+  ok: boolean;
+  datos: ResumenReceptor;
+  mensaje: string;
+}
+
+export type LoteCercano = Lote & {
+  distancia_km: number;
+  donador_nombre: string;
+  donador_direccion: string;
+  donador_telefono: string;
+  latitud: number;
+  longitud: number;
+};
+
+export interface RespuestaLotesCercanos {
+  ok: boolean;
+  datos: LoteCercano[];
+  mensaje: string;
+}
+
+export interface CategoriaAlimento {
+  id: string;
+  nombre: string;
+}
+
+export interface RespuestaCategorias {
+  ok: boolean;
+  datos: CategoriaAlimento[];
+  mensaje: string;
+}
+
+export interface Necesidad {
+  id: string;
+  categoria_id: string;
+  categoria: string;
+  cantidad_requerida: number;
+  vigencia: string;
+  activa: boolean;
+}
+
+export interface DatosCrearNecesidad {
+  /** @pattern ^[1-9]\d{0,18}$ */
+  categoria_id: string;
+  /**
+     * @maximum 999999999.999
+     * @exclusiveMinimum 0
+     */
+  cantidad_requerida: number;
+  vigencia: string;
+}
+
+export interface RespuestaNecesidad {
+  ok: boolean;
+  datos: Necesidad;
+  mensaje: string;
+}
+
+export interface RespuestaNecesidades {
+  ok: boolean;
+  datos: Necesidad[];
   mensaje: string;
 }
 
@@ -97,6 +168,11 @@ export const EstadoDonacion = {
   entregada: 'entregada',
   cancelada: 'cancelada',
 } as const;
+
+export interface DatosSolicitarDonacion {
+  /** @pattern ^[1-9]\d{0,18}$ */
+  lote_id: string;
+}
 
 export interface Donacion {
   id: string;
@@ -149,6 +225,11 @@ export type HealthStatusDatos = {
 export interface HealthStatus {
   ok: boolean;
   datos: HealthStatusDatos;
+  mensaje: string;
+}
+
+export interface ErrorRespuesta {
+  ok: boolean;
   mensaje: string;
 }
 
@@ -309,6 +390,14 @@ export interface RespuestaTokenNotificacion {
 
 export type ListarLotesParams = {
 estatus?: EstatusLote;
+};
+
+export type ListarLotesCercanosParams = {
+/**
+ * @minimum 0.1
+ * @maximum 100
+ */
+radio_km?: number;
 };
 
 export type ListarProductosParams = {

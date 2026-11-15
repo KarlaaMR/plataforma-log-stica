@@ -3,6 +3,7 @@ import {
   crearLote,
   listarLotesCercanos,
   listarLotesDonador,
+  obtenerLoteCercano,
   obtenerLoteDonador,
   obtenerResumenDonador,
   obtenerResumenReceptor,
@@ -49,6 +50,19 @@ export const cercanos: RequestHandler = async (solicitud, respuesta) => {
     200,
     lotes,
     "Lotes cercanos consultados correctamente.",
+  );
+};
+
+export const obtenerCercano: RequestHandler = async (solicitud, respuesta) => {
+  const usuario = obtenerUsuarioAutenticado(solicitud);
+  const parametros = respuesta.locals["datosValidados"] as { id: string };
+  const lote = await obtenerLoteCercano(usuario.id, parametros.id);
+
+  responderExito(
+    respuesta,
+    200,
+    lote,
+    "Detalle de la donación cercana consultado correctamente.",
   );
 };
 

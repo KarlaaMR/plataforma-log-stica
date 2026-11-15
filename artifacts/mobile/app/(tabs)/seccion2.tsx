@@ -4,9 +4,9 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ContenedorPantalla } from '@/components/ContenedorPantalla';
 import { IndicadorCarga, MensajeError } from '@/components/Indicadores';
-import { PantallaMarcador } from '@/components/PantallaMarcador';
 import { Semaforo } from '@/components/Semaforo';
 import { Tarjeta } from '@/components/Tarjeta';
+import { CercaDeMi } from '@/components/receptor/CercaDeMi';
 import { useSesion } from '@/context/SessionContext';
 import { useColors } from '@/hooks/useColors';
 import { getListarLotesQueryKey, useListarLotes } from '@workspace/api-client-react';
@@ -40,7 +40,7 @@ export default function SegundaSeccion() {
   const visibles = filtro === 'critico' ? lotes.filter((lote) => lote.semaforo === 'critico') : lotes;
 
   if (!donador) {
-    return <PantallaMarcador titulo="Cerca de mí" fase="Fase 6" detalle="Aquí podrás encontrar donaciones y organizaciones cercanas." icono="map-pin" />;
+    return <CercaDeMi />;
   }
 
   return (

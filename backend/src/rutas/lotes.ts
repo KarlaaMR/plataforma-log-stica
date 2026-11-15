@@ -3,6 +3,7 @@ import {
   cercanos,
   crear,
   listarPropios,
+  obtenerCercano,
   obtenerPropio,
   resumenDonador,
   resumenReceptor,
@@ -26,6 +27,12 @@ rutasLotes.get(
   ...soloReceptor,
   validarSolicitud(esquemaRadioCercano, "query"),
   cercanos,
+);
+rutasLotes.get(
+  "/lotes/cercanos/:id",
+  ...soloReceptor,
+  validarSolicitud(esquemaIdentificador, "params"),
+  obtenerCercano,
 );
 rutasLotes.get(
   "/donador/resumen",

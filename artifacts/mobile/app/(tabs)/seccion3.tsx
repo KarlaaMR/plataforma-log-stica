@@ -7,9 +7,9 @@ import { Boton } from '@/components/Boton';
 import { CampoTexto } from '@/components/CampoTexto';
 import { ContenedorPantalla } from '@/components/ContenedorPantalla';
 import { MensajeError } from '@/components/Indicadores';
-import { PantallaMarcador } from '@/components/PantallaMarcador';
 import { Semaforo } from '@/components/Semaforo';
 import { Tarjeta } from '@/components/Tarjeta';
+import { Necesidades } from '@/components/receptor/Necesidades';
 import { useSesion } from '@/context/SessionContext';
 import { useColors } from '@/hooks/useColors';
 import { obtenerMensajeError } from '@/services/api';
@@ -81,7 +81,7 @@ export default function TerceraSeccion() {
   };
 
   if (!donador) {
-    return <PantallaMarcador titulo="Necesidades" fase="Fase 6" detalle="Aquí podrás registrar las necesidades de tu organización." icono="clipboard" />;
+    return <Necesidades />;
   }
 
   return (

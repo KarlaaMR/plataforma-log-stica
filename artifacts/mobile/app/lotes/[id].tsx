@@ -1,14 +1,21 @@
 import React from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Boton } from '@/components/Boton';
 import { ContenedorPantalla } from '@/components/ContenedorPantalla';
 import { IndicadorCarga, MensajeError } from '@/components/Indicadores';
 import { Semaforo } from '@/components/Semaforo';
 import { Tarjeta } from '@/components/Tarjeta';
+import { useSesion } from '@/context/SessionContext';
 import { useColors } from '@/hooks/useColors';
-import { getObtenerLoteQueryKey, useObtenerLote } from '@workspace/api-client-react';
-import type { Lote } from '@workspace/api-client-react';
+import {
+  getListarLotesCercanosQueryKey,
+  getObtenerLoteQueryKey,
+  useListarLotesCercanos,
+  useObtenerLote,
+} from '@workspace/api-client-react';
+import type { Lote, LoteCercano } from '@workspace/api-client-react';
 
 const ESTADO_TONO = { critico: 'rojo', proximo: 'amarillo', normal: 'verde', vencido: 'rojo' } as const;
 const ETIQUETA_TONO = { critico: 'Crítico', proximo: 'Próximo a vencer', normal: 'En buen estado', vencido: 'Vencido' } as const;
@@ -16,9 +23,17 @@ const fechaTexto = (valor: string) => new Date(`${valor}T12:00:00`).toLocaleDate
 
 export default function DetalleLote() {
   const colores = useColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const query = useObtenerLote(id, { query: { enabled: !!id, queryKey: getObtenerLoteQueryKey(id) } });
-  const lote = query.data?.datos;
+  const { sesion } = useSesion();
+  const { id, radio_km } = useLocalSearchParams<{ id: string; radio_km?: string }>();
+  const radio = [5, 10, 20].includes(Number(radio_km)) ? Number(radio_km) : 10;
+  const esDonador = sesion?.usuario.rol === 'donador';
+  const loteQuery = useObtenerLote(id, { query: { enabled: Boolean(id) && esDonador, queryKey: getObtenerLoteQueryKey(id) } });
+  const cercanosQuery = useListarLotesCercanos(
+    { radio_km: radio },
+    { query: { enabled: Boolean(id) && !esDonador, queryKey: getListarLotesCercanosQueryKey({ radio_km: radio }) } },
+  );
+  const lote = loteQuery.data?.datos;
+  const loteCercano = cercanosQuery.data?.datos.find((item) => item.id === id);
   return (
     <ContenedorPantalla>
       <ScrollView contentContainerStyle={styles.contenido}>
@@ -26,17 +41,89 @@ export default function DetalleLote() {
           <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={[styles.volver, { backgroundColor: colores.card, borderColor: colores.border }]}><Feather name="arrow-left" size={20} color={colores.foreground} /></Pressable>
           <Text style={[styles.titulo, { color: colores.foreground }]}>Detalle del lote</Text>
         </View>
-        {query.isLoading ? <IndicadorCarga texto="Cargando lote…" /> : query.isError ? <MensajeError texto="No pudimos cargar este lote." alReintentar={() => void query.refetch()} /> : lote ? <DetalleContenido lote={lote} /> : (
+        {esDonador ? (
+          loteQuery.isLoading ? <IndicadorCarga texto="Cargando lote…" /> : loteQuery.isError ? <MensajeError texto="No pudimos cargar este lote." alReintentar={() => void loteQuery.refetch()} /> : lote ? <DetalleContenido lote={lote} /> : (
+            <Tarjeta style={styles.noEncontrado}>
+              <Feather name="archive" size={24} color={colores.mutedForeground} />
+              <Text style={[styles.textoNoEncontrado, { color: colores.mutedForeground }]}>No encontramos este lote. Puede que ya no esté disponible.</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.back()} testID="volver-inventario">
+                <Text style={[styles.enlace, { color: colores.primary }]}>Volver al inventario</Text>
+              </Pressable>
+            </Tarjeta>
+          )
+        ) : (
+          cercanosQuery.isLoading ? <IndicadorCarga texto="Cargando donación…" /> : cercanosQuery.isError ? <MensajeError texto="No pudimos cargar esta donación." alReintentar={() => void cercanosQuery.refetch()} /> : loteCercano ? <DetalleLoteReceptor lote={loteCercano} radio={radio} /> : (
           <Tarjeta style={styles.noEncontrado}>
             <Feather name="archive" size={24} color={colores.mutedForeground} />
-            <Text style={[styles.textoNoEncontrado, { color: colores.mutedForeground }]}>No encontramos este lote. Puede que ya no esté disponible.</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.back()} testID="volver-inventario">
-              <Text style={[styles.enlace, { color: colores.primary }]}>Volver al inventario</Text>
+            <Text style={[styles.textoNoEncontrado, { color: colores.mutedForeground }]}>Esta donación ya no aparece en tu radio de búsqueda.</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/seccion2' as Href)} testID="volver-cerca-de-mi">
+              <Text style={[styles.enlace, { color: colores.primary }]}>Volver a Cerca de mí</Text>
             </Pressable>
           </Tarjeta>
+          )
         )}
       </ScrollView>
     </ContenedorPantalla>
+  );
+}
+
+function DetalleLoteReceptor({ lote, radio }: { lote: LoteCercano; radio: number }) {
+  const colores = useColors();
+  const fechaCaducidad = new Date(`${lote.fecha_caducidad.slice(0, 10)}T12:00:00`).toLocaleDateString('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const llamar = () => {
+    if (lote.donador_telefono) void Linking.openURL(`tel:${lote.donador_telefono}`);
+  };
+  const tono = lote.semaforo === 'normal' ? 'verde' : lote.semaforo === 'proximo' ? 'amarillo' : 'rojo';
+  const estado = lote.semaforo === 'normal' ? 'En buen estado' : lote.semaforo === 'proximo' ? 'Próximo a vencer' : 'Crítico';
+
+  return (
+    <View style={styles.detalle}>
+      <Tarjeta style={styles.producto}>
+        <View style={[styles.icono, { backgroundColor: colores.secondary }]}>
+          <Feather name="package" size={23} color={colores.primary} />
+        </View>
+        <Text style={[styles.nombre, { color: colores.foreground }]}>{lote.producto}</Text>
+        <Text style={[styles.categoria, { color: colores.mutedForeground }]}>{lote.categoria}</Text>
+        <Semaforo estado={tono} texto={estado} />
+      </Tarjeta>
+      <Tarjeta style={styles.datos}>
+        <Dato etiqueta="Cantidad disponible" valor={`${lote.cantidad} ${lote.unidad_medida}`} />
+        <Dato etiqueta="Fecha de caducidad" valor={fechaCaducidad} />
+        <Dato etiqueta="Distancia" valor={`${lote.distancia_km.toFixed(1)} km`} />
+        <Dato etiqueta="Donador" valor={lote.donador_nombre} ultimo />
+      </Tarjeta>
+      <Tarjeta style={styles.contactoDonador}>
+        <Text style={[styles.seccionTitulo, { color: colores.foreground }]}>Datos del donador</Text>
+        <View style={styles.contactoFila}>
+          <Feather name="map-pin" size={17} color={colores.primary} />
+          <Text style={[styles.contactoTexto, { color: colores.mutedForeground }]}>{lote.donador_direccion}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Llamar al donador ${lote.donador_nombre}`}
+          onPress={llamar}
+          style={[styles.telefono, { backgroundColor: colores.secondary }]}
+          testID="llamar-donador"
+        >
+          <Feather name="phone" size={17} color={colores.primary} />
+          <Text style={[styles.telefonoTexto, { color: colores.primary }]}>{lote.donador_telefono}</Text>
+          <Text style={[styles.llamarTexto, { color: colores.primary }]}>Llamar</Text>
+        </Pressable>
+      </Tarjeta>
+      <Boton
+        titulo="Solicitar donación"
+        icono="heart"
+        onPress={() => router.push({
+          pathname: '/donaciones/solicitar/[id]',
+          params: { id: lote.id, radio_km: String(radio) },
+        } as Href)}
+        testID="solicitar-donacion"
+      />
+    </View>
   );
 }
 
@@ -90,4 +177,11 @@ const styles = StyleSheet.create({
   noEncontrado: { alignItems: 'center', gap: 12, padding: 24 },
   textoNoEncontrado: { fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: 'Inter_400Regular' },
   enlace: { fontSize: 14, fontFamily: 'Inter_700Bold' },
+  contactoDonador: { gap: 12 },
+  seccionTitulo: { fontSize: 16, fontFamily: 'Inter_700Bold' },
+  contactoFila: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  contactoTexto: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+  telefono: { minHeight: 49, borderRadius: 14, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  telefonoTexto: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold' },
+  llamarTexto: { fontSize: 13, fontFamily: 'Inter_700Bold' },
 });

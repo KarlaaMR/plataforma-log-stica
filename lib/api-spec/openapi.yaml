@@ -20,6 +20,8 @@ tags:
     description: Productos del catálogo
   - name: donaciones
     description: Seguimiento de donaciones
+  - name: necesidades
+    description: Necesidades de alimentos del receptor
 paths:
   /healthz:
     get:
@@ -118,6 +120,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RespuestaResumenDonador"
+  /receptor/resumen:
+    get:
+      operationId: obtenerResumenReceptor
+      tags: [inventario]
+      summary: Consultar el resumen del receptor
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Resumen consultado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaResumenReceptor"
   /lotes:
     get:
       operationId: listarLotes
@@ -178,6 +194,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RespuestaLote"
+  /lotes/cercanos:
+    get:
+      operationId: listarLotesCercanos
+      tags: [inventario]
+      summary: Consultar lotes disponibles cercanos al receptor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: radio_km
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0.1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Lotes cercanos consultados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaLotesCercanos"
+  /lotes/cercanos/{id}:
+    get:
+      operationId: obtenerLoteCercano
+      tags: [inventario]
+      summary: Consultar el detalle de un lote cercano
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador del lote
+      responses:
+        "200":
+          description: Detalle de la donación cercana consultado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaLoteCercano"
   /productos:
     get:
       operationId: listarProductos
@@ -197,6 +257,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RespuestaProductos"
+  /categorias:
+    get:
+      operationId: listarCategorias
+      tags: [catalogo]
+      summary: Consultar las categorías de alimentos
+      responses:
+        "200":
+          description: Categorías consultadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaCategorias"
+  /necesidades:
+    get:
+      operationId: listarNecesidades
+      tags: [necesidades]
+      summary: Consultar las necesidades del receptor
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Necesidades consultadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaNecesidades"
+    post:
+      operationId: crearNecesidad
+      tags: [necesidades]
+      summary: Registrar una necesidad de alimentos
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosCrearNecesidad"
+      responses:
+        "201":
+          description: Necesidad registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaNecesidad"
+  /necesidades/{id}/cancelar:
+    put:
+      operationId: cancelarNecesidad
+      tags: [necesidades]
+      summary: Cancelar una necesidad activa
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la necesidad
+      responses:
+        "200":
+          description: Necesidad cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaNecesidad"
   /donaciones:
     get:
       operationId: listarDonaciones
@@ -211,6 +337,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RespuestaDonaciones"
+  /donaciones/solicitar:
+    post:
+      operationId: solicitarDonacion
+      tags: [donaciones]
+      summary: Solicitar un lote disponible
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosSolicitarDonacion"
+      responses:
+        "201":
+          description: Donación solicitada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaDonacion"
+        "409":
+          description: El lote ya no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorRespuesta"
   /donaciones/{id}/confirmar-entrega:
     put:
       operationId: confirmarEntregaDonacion
@@ -228,6 +380,48 @@ paths:
       responses:
         "200":
           description: Entrega confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaDonacion"
+  /donaciones/{id}/confirmar-recepcion:
+    put:
+      operationId: confirmarRecepcionDonacion
+      tags: [donaciones]
+      summary: Confirmar la recepción de una donación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la donación
+      responses:
+        "200":
+          description: Recepción confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaDonacion"
+  /donaciones/{id}/cancelar:
+    put:
+      operationId: cancelarDonacion
+      tags: [donaciones]
+      summary: Cancelar una donación asignada
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la donación
+      responses:
+        "200":
+          description: Donación cancelada
           content:
             application/json:
               schema:
@@ -338,6 +532,22 @@ components:
         - donaciones_en_proceso
         - donaciones_entregadas
         - lotes_mas_urgentes
+    ResumenReceptor:
+      type: object
+      properties:
+        donaciones_cercanas:
+          type: integer
+        necesidades_activas:
+          type: integer
+        donaciones_en_camino:
+          type: integer
+        donaciones_recibidas:
+          type: integer
+      required:
+        - donaciones_cercanas
+        - necesidades_activas
+        - donaciones_en_camino
+        - donaciones_recibidas
     RespuestaResumenDonador:
       type: object
       properties:
@@ -345,6 +555,140 @@ components:
           type: boolean
         datos:
           $ref: "#/components/schemas/ResumenDonador"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    RespuestaResumenReceptor:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/ResumenReceptor"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    LoteCercano:
+      allOf:
+        - $ref: "#/components/schemas/Lote"
+        - type: object
+          properties:
+            distancia_km:
+              type: number
+            donador_nombre:
+              type: string
+            latitud:
+              type: number
+            longitud:
+              type: number
+          required:
+            - distancia_km
+            - donador_nombre
+            - latitud
+            - longitud
+    LoteCercanoDetalle:
+      allOf:
+        - $ref: "#/components/schemas/LoteCercano"
+        - type: object
+          properties:
+            donador_direccion:
+              type: string
+            donador_telefono:
+              type: string
+          required: [donador_direccion, donador_telefono]
+    RespuestaLotesCercanos:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoteCercano"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    RespuestaLoteCercano:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/LoteCercanoDetalle"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    CategoriaAlimento:
+      type: object
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+      required: [id, nombre]
+    RespuestaCategorias:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoriaAlimento"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    Necesidad:
+      type: object
+      properties:
+        id:
+          type: string
+        categoria_id:
+          type: string
+        categoria:
+          type: string
+        cantidad_requerida:
+          type: number
+        vigencia:
+          type: string
+          format: date
+        activa:
+          type: boolean
+      required: [id, categoria_id, categoria, cantidad_requerida, vigencia, activa]
+    DatosCrearNecesidad:
+      type: object
+      additionalProperties: false
+      properties:
+        categoria_id:
+          type: string
+          pattern: "^[1-9]\\d{0,18}$"
+        cantidad_requerida:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 999999999.999
+        vigencia:
+          type: string
+          format: date
+      required: [categoria_id, cantidad_requerida, vigencia]
+    RespuestaNecesidad:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          $ref: "#/components/schemas/Necesidad"
+        mensaje:
+          type: string
+      required: [ok, datos, mensaje]
+    RespuestaNecesidades:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Necesidad"
         mensaje:
           type: string
       required: [ok, datos, mensaje]
@@ -375,6 +719,14 @@ components:
     EstadoDonacion:
       type: string
       enum: [asignada, recolectada, entregada, cancelada]
+    DatosSolicitarDonacion:
+      type: object
+      additionalProperties: false
+      properties:
+        lote_id:
+          type: string
+          pattern: "^[1-9]\\d{0,18}$"
+      required: [lote_id]
     Donacion:
       type: object
       properties:
@@ -492,6 +844,14 @@ components:
         mensaje:
           type: string
       required: [ok, datos, mensaje]
+    ErrorRespuesta:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        mensaje:
+          type: string
+      required: [ok, mensaje]
     UsuarioAutenticado:
       type: object
       additionalProperties: false
