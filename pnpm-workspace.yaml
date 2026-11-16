@@ -5,6 +5,9 @@ packages:
   - lib/integrations/*
   - scripts
 
+allowBuilds:
+  bcrypt: true
+  esbuild: true
 autoInstallPeers: false
 
 catalog:
@@ -36,13 +39,6 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@replit/*'
   - stripe-replit-sync
-
-onlyBuiltDependencies:
-  - '@swc/core'
-  - bcrypt
-  - esbuild
-  - msw
-  - unrs-resolver
 
 overrides:
   '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
